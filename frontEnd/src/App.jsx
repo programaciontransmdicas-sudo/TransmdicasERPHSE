@@ -245,7 +245,7 @@ function App() {
     setEntregaParaVer(null);
 
     setActiveTabState(tab);
-    localStorage.setItem("jdcali_tab", tab);
+    localStorage.setItem("ERPHSE_tab", tab);
     setIsSidebarOpen(false);
   };
 
