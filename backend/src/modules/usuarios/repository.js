@@ -74,7 +74,7 @@ export const obtenerClientesConOperaciones =
 // ==========================================
 
 export const obtenerPersonalAdministrativo =
-  async () => {
+  async (incluirTodoElPersonal = false) => {
     const result = await pool.query(
       `SELECT
          id,
@@ -83,13 +83,14 @@ export const obtenerPersonalAdministrativo =
          modalidad,
          area
        FROM personal
-       WHERE (LOWER(
+       WHERE ($1::boolean OR LOWER(
          BTRIM(COALESCE(modalidad, ''))
        ) = 'administrativo' OR UPPER(BTRIM(COALESCE(area, ''))) = 'SEGURIDAD PATRIMONIAL')
          AND LOWER(
            BTRIM(COALESCE(estado, ''))
          ) = 'activo'
-       ORDER BY nombre_completo`
+       ORDER BY nombre_completo`,
+      [incluirTodoElPersonal]
     );
 
     return result.rows;
@@ -121,7 +122,6 @@ export const obtenerPersonalSeguridadPorDni = async dni => {
   const result = await pool.query(
     `SELECT id, dni, nombre_completo FROM personal
      WHERE BTRIM(dni) = $1
-       AND UPPER(BTRIM(COALESCE(area, ''))) = 'SEGURIDAD PATRIMONIAL'
        AND LOWER(BTRIM(COALESCE(estado, ''))) = 'activo'
      LIMIT 2`,
     [dni]

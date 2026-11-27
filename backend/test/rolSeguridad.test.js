@@ -9,6 +9,23 @@ const { authorizeRequest } = await import('../src/middlewares/security.js');
 const { pool } = await import('../src/config/database.js');
 const { default: rutas } = await import('../src/modules/seguridad/routes.js');
 const { prepararNuevoUsuario } = await import('../src/modules/usuarios/service.js');
+const { obtenerPersonalAdministrativo } = await import('../src/modules/usuarios/repository.js');
+
+test('el catálogo ofrece todo el personal activo para seguridad y limita los demás roles', async () => {
+  const original = pool.query;
+  const parametros = [];
+  pool.query = async (sql, args) => {
+    assert.match(sql, /estado/);
+    assert.match(sql, /activo/);
+    parametros.push(args);
+    return { rows: [] };
+  };
+  try {
+    await obtenerPersonalAdministrativo(true);
+    await obtenerPersonalAdministrativo();
+    assert.deepEqual(parametros, [[true], [false]]);
+  } finally { pool.query = original; }
+});
 
 test('el rol solo tiene permisos de Seguridad Patrimonial', () => {
   for (const modulo of ROLE_MODULES) {
@@ -19,12 +36,12 @@ test('el rol solo tiene permisos de Seguridad Patrimonial', () => {
   assert.equal(ROLE_PERMISSIONS.gerencia.reportes.editar, false);
 });
 
-test('crea el rol solo a partir de una persona activa del área de seguridad', async () => {
+test('crea el rol a partir de cualquier persona activa con DNI único', async () => {
   const queryOriginal = pool.query, conectarOriginal = pool.connect;
   let guardado;
   pool.query = async (sql) => {
     if (sql.includes('FROM personal')) {
-      assert.match(sql, /SEGURIDAD PATRIMONIAL/);
+      assert.doesNotMatch(sql, /SEGURIDAD PATRIMONIAL/);
       assert.match(sql, /activo/);
       return { rows: [{ id: 77, dni: '12345678', nombre_completo: 'PEREZ LOPEZ ANA' }] };
     }
@@ -44,7 +61,7 @@ test('crea el rol solo a partir de una persona activa del área de seguridad', a
     assert.equal(guardado[2], 'seguridad');
     assert.equal(ROLE_PERMISSIONS.seguridad.seguridad.editar, true);
     pool.query = async () => ({ rows: [] });
-    await assert.rejects(prepararNuevoUsuario({ username: '87654321', rol: 'seguridad' }), /trabajador activo de Seguridad Patrimonial/);
+    await assert.rejects(prepararNuevoUsuario({ username: '87654321', rol: 'seguridad' }), /trabajador activo con DNI único/);
   } finally { pool.query = queryOriginal; pool.connect = conectarOriginal; }
 });
 

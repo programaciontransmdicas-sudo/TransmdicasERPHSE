@@ -76,7 +76,7 @@ export const listarPersonalAdministrativo =
   async (req, res) => {
     try {
       const personal =
-        await obtenerPersonalAdministrativo();
+        await obtenerPersonalAdministrativo(req.query.rol === 'seguridad');
 
       return res.json(
         personal

@@ -119,9 +119,15 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
 
   useEffect(() => {
     fetchData();
-    fetchPersonal();
     fetchClientesOperaciones();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setPersonal([]);
+    fetchPersonal(formData.rol, controller.signal);
+    return () => controller.abort();
+  }, [formData.rol]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -141,18 +147,18 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
     }
   };
 
-  const fetchPersonal = async () => {
+  const fetchPersonal = async (rol, signal) => {
     try {
       const token = localStorage.getItem('nexus_token');
-      const res = await fetch(`${BASE_API_URL}/api/usuarios/personal-administrativo`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const res = await fetch(`${BASE_API_URL}/api/usuarios/personal-administrativo?rol=${encodeURIComponent(rol)}`, {
+        headers: { 'Authorization': `Bearer ${token}` }, signal
       });
       if (res.ok) {
         const data = await res.json();
         setPersonal(data);
       }
     } catch (err) {
-      console.error(err);
+      if (err.name !== 'AbortError') console.error(err);
     }
   };
   const fetchClientesOperaciones = async () => {
@@ -502,7 +508,7 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
 
                   {!editingId && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                      <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{formData.rol === 'seguridad' ? 'Seleccionar trabajador de Seguridad Patrimonial' : 'Seleccionar trabajador administrativo'}</label>
+                      <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{formData.rol === 'seguridad' ? 'Seleccionar trabajador activo' : 'Seleccionar trabajador administrativo'}</label>
                       <small>Elige primero el rol para mostrar a los trabajadores correspondientes.</small>
                       <input
                         type="text"
@@ -523,8 +529,7 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
 
                       <datalist id="personal-administrativo">
                         {personal.filter(p => formData.rol === 'seguridad'
-                          ? String(p.area || '').trim().toUpperCase() === 'SEGURIDAD PATRIMONIAL'
-                          : String(p.modalidad || '').trim().toLowerCase() === 'administrativo').map(p => (
+                          || String(p.modalidad || '').trim().toLowerCase() === 'administrativo').map(p => (
                           <option
                             key={p.id}
                             value={p.dni + ' - ' + p.nombre_completo}

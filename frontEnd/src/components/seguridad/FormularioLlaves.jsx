@@ -80,7 +80,7 @@ export function FormularioLlaves({ api, baseInicial = '', registro, onCancelar, 
           <section className="sp-form-section sp-form-first"><div className="sp-form-grid">
             {cierre ? <>{campo('devolucionFecha', 'Fecha y hora de devolución', 'datetime-local')}{buscarPersonal('recibe', 'Agente que recibe')}</> : <>
               <label className="sp-form-field"><span>Base operativa <span className="sp-required">*</span></span><select name="base" value={datos.base} onChange={cambiar} required><option value="">Selecciona una base</option>{BASES.map(base => <option key={base}>{base}</option>)}</select></label>
-              {campo('fecha', 'Fecha y hora del recojo', 'datetime-local')}{buscarPersonal('nombre', 'Apellidos y nombres de quien recoge')}{campo('cargo', 'Cargo')}{buscarPlaca()}{campo('identificacion', 'Identificación de la llave / juego', 'text', false)}{buscarPersonal('agente', 'Agente que entrega')}
+              {campo('fecha', 'Fecha y hora del recojo', 'datetime-local')}{buscarPersonal('nombre', 'Apellidos y nombres de quien recoge')}{campo('cargo', 'Cargo')}{buscarPlaca()}{campo('cantidad', 'Cantidad', 'number', false)}{buscarPersonal('agente', 'Agente que entrega')}
             </>}
             {campo('observaciones', 'Observaciones', 'textarea', false)}
           </div></section>

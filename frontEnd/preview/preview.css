@@ -1,0 +1,7 @@
+.sp-preview-banner { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 15px; color: #6e591e; background: #fff8e5; border-bottom: 1px solid #efdfb4; font-size: 10px; flex-shrink: 0; }
+.sp-preview-banner strong { font-weight: 650; }
+.sp-preview-theme { display: grid; place-items: center; height: 32px; width: 32px; font-size: 20px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); border-radius: 8px; cursor: pointer; }
+.sp-preview-ti-note { font-size: 11px; color: var(--sidebar-muted); line-height: 1.8; padding: 10px 13px; }
+.sp-preview-overlay { position: fixed; inset: 60px 0 0; z-index: 998; border: 0; background: #101b3388; }
+@media(max-width:1024px) { .sp-preview-shell .main-area-wrapper { height: calc(100dvh - 60px); } .sp-preview-shell .sidebar-container.sp-preview-menu-open { transform: translateX(0); } }
+@media(max-width:600px) { .sp-preview-shell .erp-topbar { padding: 0 15px; min-height: 52px; flex-basis: 52px; } .sp-preview-shell .erp-breadcrumb { font-size: 10px; gap: 4px; } .sp-preview-shell .erp-user-info > div:first-child { display: none; } .sp-preview-shell .main-content-admin { padding: 20px 15px; } .sp-preview-banner { flex-wrap: wrap; gap: 3px; text-align: center; } .sp-preview-banner > span { flex-basis: 100%; } }

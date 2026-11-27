@@ -195,7 +195,7 @@ export const prepararNuevoUsuario =
 
     if (!persona) {
       throw new UsuarioValidationError(
-        rolSolicitado === 'seguridad' ? 'Seleccione un trabajador activo de Seguridad Patrimonial' : 'Seleccione un trabajador administrativo activo'
+        rolSolicitado === 'seguridad' ? 'Seleccione un trabajador activo con DNI único' : 'Seleccione un trabajador administrativo activo'
       );
     }
 
