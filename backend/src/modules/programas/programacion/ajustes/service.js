@@ -3,7 +3,7 @@ import { logAction } from '../../../../services/auditService.js';
 import { ValidationError } from '../../comun.js';
 import { normalizarQuincena } from '../service.js';
 import { cargarEstado } from './repository.js';
-import { planificar, efectiva, indice, quincena, MOTIVOS, nivelRegular, editable } from './planificador.js';
+import { planificar, efectiva, indice, quincena, nivelRegular, editable } from './planificador.js';
 export async function destinosConDesplazamiento(programaId, visitaId) {
   const estado = await cargarEstado(pool, programaId, visitaId);
   if (!estado) throw new ValidationError('Visita no encontrada', 404);
@@ -38,7 +38,7 @@ export async function destinosConDesplazamiento(programaId, visitaId) {
     total: destinos.length,
     disponibles: destinos.filter(d => d.disponible).length,
     destinos,
-    motivos: MOTIVOS,
+    motivos: (await pool.query("SELECT valor FROM public.erp_catalogo_opciones WHERE catalogo='mantenimiento_motivo_reprogramacion' AND activo ORDER BY id")).rows.map(r=>r.valor),
     permite_desplazamiento: true,
     solo_siguiente_quincena: true,
     reprogramable: {
@@ -87,7 +87,7 @@ export async function aplicarAjuste({
   req
 }) {
   if (destino !== null) destino = normalizarQuincena('quincena_reprogramada', destino);
-  if (destino && !MOTIVOS.includes(motivo)) throw new ValidationError('Seleccione un motivo válido de reprogramación.');
+  if (destino && !(await pool.query("SELECT 1 FROM public.erp_catalogo_opciones WHERE catalogo='mantenimiento_motivo_reprogramacion' AND valor=$1 AND activo",[motivo])).rows.length) throw new ValidationError('Seleccione un motivo válido de reprogramación.');
   if (nuevoNivel && !['M1', 'M2', 'M3'].includes(nuevoNivel)) throw new ValidationError('Seleccione M1, M2 o M3.');
   const client = await pool.connect();
   try {

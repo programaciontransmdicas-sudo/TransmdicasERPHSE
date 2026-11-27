@@ -35,6 +35,9 @@ before(async () => {
   for (const nombre of ['001_controles_vehiculos.sql', '002_movimientos_vehiculos.sql', '003_fotos_vehiculos.sql', '004_backend_completo.sql']) {
     await db.exec(await readFile(new URL(`./fixtures/seguridad/${nombre}`, import.meta.url), 'utf8'));
   }
+  for (const nombre of ['20261118_catalogo_entregas_ti.sql', '20261127_catalogos_configuracion.sql']) {
+    await db.exec(await readFile(new URL(`../migrations/${nombre}`, import.meta.url), 'utf8'));
+  }
   await db.query(`INSERT INTO transreport.controles_vehiculos(id,base,placa,conductor,dni,operacion,ingreso_registrado,estado,creado_en)
     VALUES($1,'Peruarbo','ABC123','José Pérez','12345678','Operación',true,'En base','2026-10-28 04:59:59+00'),
     ($2,'Espinar','BCD234','Ana Torres','12345679','Operación',true,'Salida registrada','2026-10-28 05:00:00+00')`, [uuid(1), uuid(2)]);
@@ -180,6 +183,14 @@ sql('HTTP valida filtros, identificadores y devuelve Excel real', async () => {
   assert.equal(libro.getWorksheet('Registros').rowCount, 27);
 });
 
+sql('Terceros permite áreas nuevas activas y rechaza áreas desactivadas', async () => {
+  await db.query('INSERT INTO public.erp_catalogo_opciones(catalogo,valor) VALUES($1,$2)', ['seguridad_terceros_area', 'Área de prueba']);
+  const entrada = tercero({area:'Área de prueba'}), clave = randomUUID();
+  assert.equal((await escritura.crear('terceros', entrada, null, {id:1}, clave)).repetida, false);
+  await db.query('UPDATE public.erp_catalogo_opciones SET activo=false WHERE catalogo=$1 AND valor=$2', ['seguridad_terceros_area','Área de prueba']);
+  assert.equal((await escritura.crear('terceros', entrada, null, {id:1}, clave)).repetida, true);
+  await assert.rejects(escritura.crear('terceros', tercero({area:'Área de prueba'}), null, {id:1}, randomUUID()), /ya no está activa/);
+});
 sql('Terceros: ingreso de varias personas, auditoría y reintento sin duplicados', async () => {
   const entrada = tercero({ nombre: 'Juan Pérez\nAna Torres', dni: '12345678\n87654321' }), clave = randomUUID();
   const primero = await escritura.crear('terceros', entrada, null, { id: 1 }, clave);
@@ -316,4 +327,25 @@ sql('HTTP Llaves requiere edición y admite recojo y devolución', async () => {
   assert.equal(creado.status, 201);
   const cerrado = await fetch(`${baseUrl}/registros/llaves/${entrada.id}/devolucion`, { method: 'POST', headers: { 'x-rol-prueba': 'admin', 'Idempotency-Key': randomUUID(), 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: 1, devolucionFecha: '2026-11-13T10:00', recibe: 'Agente', observaciones: '' }) });
   assert.equal(cerrado.status, 200);
+});
+
+sql('Activos: sustento sin lista y retorno completo conservan idempotencia', async () => {
+  const entrada = activo();
+  delete entrada.bienes;
+  const clave = randomUUID();
+  await assert.rejects(() => escritura.crear('activos', entrada, null, { id: 1 }, clave), e => e.status === 422);
+  const creada = await escritura.crear('activos', entrada, pdf(), { id: 1 }, clave);
+  const repetida = await escritura.crear('activos', entrada, pdf(), { id: 1 }, clave);
+  assert.equal(repetida.repetida, true);
+  let row = (await db.query('SELECT datos,revision FROM transreport.registros WHERE id=$1', [creada.id])).rows[0];
+  assert.deepEqual(row.datos.bienes, []);
+  assert.equal(row.datos.estado, 'Pendiente de retorno');
+  assert.equal(row.datos.sustento.length, 1);
+  const cierre = { revision: row.revision, retorno: '2026-10-31T10:00', recibe: 'Agente', documentoRetorno: 'T001-001', observaciones: '' };
+  const claveCierre = randomUUID();
+  await escritura.cerrar('activos', creada.id, cierre, { id: 1 }, claveCierre);
+  assert.equal((await escritura.cerrar('activos', creada.id, cierre, { id: 1 }, claveCierre)).repetida, true);
+  row = (await db.query('SELECT datos FROM transreport.registros WHERE id=$1', [creada.id])).rows[0];
+  assert.equal(row.datos.estado, 'Retornado');
+  assert.deepEqual(row.datos.retornos[0].bienes, []);
 });

@@ -104,6 +104,9 @@ test('PostgreSQL local: migración, cascadas, auditoría, aislamiento y rollback
     await db.exec(`CREATE TRIGGER trg_congelar_visita_con_ot BEFORE INSERT OR UPDATE ON programacion_mantenimiento FOR EACH ROW EXECUTE FUNCTION congelar_visita_con_ot();
       CREATE TRIGGER trg_congelar_alcance_programado BEFORE INSERT OR UPDATE OR DELETE ON programacion_mantenimiento_equipos FOR EACH ROW EXECUTE FUNCTION congelar_alcance_programado();`);
     await db.exec(migration);
+    for (const nombre of ['20261118_catalogo_entregas_ti.sql', '20261127_catalogos_configuracion.sql']) {
+      await db.exec(await readFile(new URL(`../migrations/${nombre}`, import.meta.url), 'utf8'));
+    }
     falloAuditoria = false;
   };
   const snapshot = async () => JSON.stringify((await db.query(`SELECT * FROM (SELECT 'visita' AS tipo,to_jsonb(p) AS datos FROM programacion_mantenimiento p UNION ALL

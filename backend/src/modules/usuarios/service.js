@@ -10,6 +10,7 @@ import {
   actualizarEstadoUsuario,
   actualizarUsuarioConAsignaciones,
   obtenerPersonalAdministrativoPorDni,
+  obtenerPersonalSeguridadPorDni,
   obtenerUsuarioPorPersonaId,
   obtenerUsuarioPorUsername,
   contarClienteOperacionesAsignables
@@ -186,14 +187,15 @@ export const prepararNuevoUsuario =
       );
     }
 
+    const rolSolicitado = String(rol || 'supervisor').trim().toLowerCase();
     const persona =
-      await obtenerPersonalAdministrativoPorDni(
+      await (rolSolicitado === 'seguridad' ? obtenerPersonalSeguridadPorDni : obtenerPersonalAdministrativoPorDni)(
         dniSeleccionado
       );
 
     if (!persona) {
       throw new UsuarioValidationError(
-        'Seleccione un trabajador administrativo activo'
+        rolSolicitado === 'seguridad' ? 'Seleccione un trabajador activo de Seguridad Patrimonial' : 'Seleccione un trabajador administrativo activo'
       );
     }
 
@@ -236,7 +238,8 @@ export const prepararNuevoUsuario =
         'admin',
         'supervisor',
         'ti',
-        'gerencia'
+        'gerencia',
+        'seguridad'
       ].includes(rolFinal)
     ) {
       throw new UsuarioValidationError(
@@ -369,7 +372,8 @@ export const actualizarUsuarioCompleto =
         'admin',
         'supervisor',
         'ti',
-        'gerencia'
+        'gerencia',
+        'seguridad'
       ].includes(rolFinal)
     ) {
       throw new UsuarioValidationError(

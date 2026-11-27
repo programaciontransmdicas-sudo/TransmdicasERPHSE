@@ -13,6 +13,10 @@ export const ROLE_MODULES = [
 ];
 
 export const ROLE_PERMISSIONS = {
+  seguridad: {
+    ...Object.fromEntries(ROLE_MODULES.map(modulo => [modulo, { ver: false, editar: false }])),
+    seguridad: { ver: true, editar: true }
+  },
   admin: {
     ...Object.fromEntries(
       ROLE_MODULES.map(modulo => [

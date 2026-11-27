@@ -1,3 +1,5 @@
+import { crearRutasConfiguracion, crearRutasOpciones } from './modules/configuracion/routes.js';
+import { pool as poolConfiguracion } from './config/database.js';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
@@ -135,6 +137,9 @@ app.use(
 // ==========================================
 // RUTAS PROTEGIDAS
 // ==========================================
+
+app.use('/api/configuracion-listas', crearRutasConfiguracion(poolConfiguracion));
+app.use('/api/opciones-listas', crearRutasOpciones(poolConfiguracion));
 
 app.use(
   '/api/usuarios',

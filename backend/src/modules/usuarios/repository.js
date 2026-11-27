@@ -79,11 +79,13 @@ export const obtenerPersonalAdministrativo =
       `SELECT
          id,
          dni,
-         nombre_completo
+         nombre_completo,
+         modalidad,
+         area
        FROM personal
-       WHERE LOWER(
+       WHERE (LOWER(
          BTRIM(COALESCE(modalidad, ''))
-       ) = 'administrativo'
+       ) = 'administrativo' OR UPPER(BTRIM(COALESCE(area, ''))) = 'SEGURIDAD PATRIMONIAL')
          AND LOWER(
            BTRIM(COALESCE(estado, ''))
          ) = 'activo'
@@ -114,6 +116,18 @@ export const obtenerPersonalAdministrativoPorDni =
 
     return result.rows[0] || null;
   };
+
+export const obtenerPersonalSeguridadPorDni = async dni => {
+  const result = await pool.query(
+    `SELECT id, dni, nombre_completo FROM personal
+     WHERE BTRIM(dni) = $1
+       AND UPPER(BTRIM(COALESCE(area, ''))) = 'SEGURIDAD PATRIMONIAL'
+       AND LOWER(BTRIM(COALESCE(estado, ''))) = 'activo'
+     LIMIT 2`,
+    [dni]
+  );
+  return result.rows.length === 1 ? result.rows[0] : null;
+};
 
 // ==========================================
 // BÚSQUEDAS Y VALIDACIONES

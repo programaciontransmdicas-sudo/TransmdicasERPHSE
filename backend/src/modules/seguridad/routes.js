@@ -5,13 +5,17 @@ import { pool } from '../../config/database.js';
 import { crearRepositorio } from './repository.js';
 import { crearServicio } from './service.js';
 import { crearControladores } from './controller.js';
-import { requireAdmin, requirePermiso } from '../../middlewares/auth.js';
+import { requirePermiso } from '../../middlewares/auth.js';
 import { crearAlmacenERP } from './formularios/archivos.js';
 import { crearEscrituraService } from './formularios/service.js';
 import { crearCargaERP, crearControladoresEscritura } from './formularios/controller.js';
 
 const router = Router();
-router.use(requireAdmin);
+router.use((req, res, next) => {
+  const rol = String(req.user?.rol || '').trim().toLowerCase();
+  if (['admin', 'administrador', 'seguridad'].includes(rol)) return next();
+  return res.status(403).json({ error: 'Acceso restringido a Seguridad Patrimonial.' });
+});
 const controller = crearControladores(crearServicio(crearRepositorio(pool)), cloudinary);
 const escritura = crearControladoresEscritura(crearEscrituraService({ pool, almacen: crearAlmacenERP(cloudinary) }));
 

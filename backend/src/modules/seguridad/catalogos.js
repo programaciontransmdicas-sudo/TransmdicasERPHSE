@@ -14,7 +14,9 @@ export const buscarCatalogo = manejar(async (req, res) => {
   const texto = valor.trim();
   if (texto.length < 2) return res.json([]);
   if (texto.length > 80) throw fallo('La búsqueda admite hasta 80 caracteres.');
-  const operaciones = obtenerClienteOperacionIds(req); // null = acceso total; [] = sin alcance.
+  const operaciones = String(req.user?.rol || '').trim().toLowerCase() === 'seguridad'
+    ? null
+    : obtenerClienteOperacionIds(req); // null = acceso total; [] = sin alcance.
   if (Array.isArray(operaciones) && !operaciones.length) return res.json([]);
 
   const consulta = tipo === 'personal' ? `

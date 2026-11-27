@@ -1,3 +1,4 @@
+import { opcionesListas } from '../services/opcionesListas';
 import { formatearPlaca } from '../utils/formatos';
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
@@ -46,9 +47,11 @@ export function SoporteTicketsDashboard({
   vistaInicial = 'KANBAN'
 }) {
   const [tickets, setTickets] = useState([]);
+  const [opcionesTi, setOpcionesTi] = useState([]);
+  useEffect(()=>{opcionesListas('ti').then(setOpcionesTi).catch(e=>toast.error(e.message));},[]);
+  const opcionesCatalogo = id => opcionesTi.filter(x=>x.catalogo===id).map(x=>x.valor);
   const filtrosTickets = useFiltrosSoporte('tickets', tickets);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
   const [activeTab, setActiveTab] = useState(vistaInicial); // 'KANBAN' o 'HISTORIAL'
   const [showModal, setShowModal] = useState(false);
@@ -272,11 +275,7 @@ export function SoporteTicketsDashboard({
           }}
         >
           <option value="">Seleccione un implemento</option>
-          <option value="Tablet">Tablet</option>
-          <option value="Radio Base">Radio Base</option>
-          <option value="Copiloto">Copiloto</option>
-          <option value="Handy">Handy</option>
-          <option value="Otros">Otros</option>
+          {opcionesCatalogo('soporte_implemento').map(v=><option key={v} value={v}>{v}</option>)}
         </select>
       </div>
     );
@@ -1458,24 +1457,7 @@ export function SoporteTicketsDashboard({
                       outlineColor: 'var(--accent-color)'
                     }}
                   >
-                    <option value="Soporte Técnico">
-                      Soporte Técnico (General)
-                    </option>
-                    <option value="GPS No Reporta">
-                      GPS No Reporta
-                    </option>
-                    <option value="Cámaras Desconectadas">
-                      Cámaras Desconectadas
-                    </option>
-                    <option value="Mantenimiento de Equipo">
-                      Mantenimiento de Equipo
-                    </option>
-                    <option value="Instalación de Software">
-                      Instalación de Software
-                    </option>
-                    <option value="Otro">
-                      Otro
-                    </option>
+                    {opcionesCatalogo('soporte_tipo_solicitud').map(v=><option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
 
@@ -1825,29 +1807,7 @@ export function SoporteTicketsDashboard({
                     outlineColor: 'var(--accent-color)'
                   }}
                 >
-                  <option value="Soporte Técnico">
-                    Soporte Técnico (General)
-                  </option>
-
-                  <option value="GPS No Reporta">
-                    GPS No Reporta
-                  </option>
-
-                  <option value="Cámaras Desconectadas">
-                    Cámaras Desconectadas
-                  </option>
-
-                  <option value="Mantenimiento de Equipo">
-                    Mantenimiento de Equipo
-                  </option>
-
-                  <option value="Instalación de Software">
-                    Instalación de Software
-                  </option>
-
-                  <option value="Otro">
-                    Otro
-                  </option>
+                  {opcionesCatalogo('soporte_tipo_solicitud').map(v=><option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
 

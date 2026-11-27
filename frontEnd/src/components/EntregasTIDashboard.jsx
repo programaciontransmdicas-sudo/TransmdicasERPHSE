@@ -1,3 +1,4 @@
+import { opcionesListas } from '../services/opcionesListas';
 import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-hot-toast';
 import { api, BASE_API_URL } from '../services/api';
@@ -23,6 +24,7 @@ export function EntregasTIDashboard({
   const canEdit = permisos?.editar === true;
   const canBulkUpload = isAdmin;
   const [tiposEquipo, setTiposEquipo] = useState([]);
+  const [condiciones, setCondiciones] = useState([]);
   const [errorTipos, setErrorTipos] = useState('');
   const canCrearPersonal =
     isAdmin || usuario?.permisos?.personal?.editar === true;
@@ -184,6 +186,7 @@ export function EntregasTIDashboard({
     loadPersonal();
     loadOpciones();
     loadTiposEquipo();
+    opcionesListas('ti').then(x=>setCondiciones(x.filter(o=>o.catalogo==='entregas_condicion').map(o=>o.valor))).catch(e=>toast.error(e.message));
   }, []);
 
   const handleFileUpload = async (e) => {
@@ -977,9 +980,8 @@ export function EntregasTIDashboard({
                   <div>
                     <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Condición</label>
                     <select name="condicion" value={formData.condicion} onChange={handleFormChange} style={{ width: '100%', padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #d1d5db' }}>
-                      <option value="NUEVO">NUEVO</option>
-                      <option value="USADO">USADO</option>
-                      <option value="PARA REPARAR">PARA REPARAR</option>
+                      {formData.condicion && !condiciones.includes(formData.condicion) && <option value={formData.condicion}>{formData.condicion} (histórico o inactivo)</option>}
+                      {condiciones.map(v=><option key={v} value={v}>{v}</option>)}
                     </select>
                   </div>
                   <div><input type="text" name="marca" value={formData.marca} onChange={handleFormChange} placeholder="Marca" style={{ width: '100%', padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #d1d5db', marginTop: '1.25rem' }} /></div>

@@ -16,6 +16,10 @@ const MODULES = [
 ];
 
 const TEMPLATES = {
+  seguridad: {
+    ...Object.fromEntries(MODULES.map(modulo => [modulo.id, { ver: false, editar: false }])),
+    seguridad: { ver: true, editar: true }
+  },
   admin: {
     ...MODULES.reduce(
       (acc, modulo) => ({
@@ -215,8 +219,10 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
 
   const handleRolChange = (e) => {
     const newRol = e.target.value;
+    if (!editingId) { setBusquedaPersonal(''); setSelectedPersonalId(''); }
     setFormData({
       ...formData,
+      ...(!editingId ? { username: '' } : {}),
       rol: newRol,
       clienteOperacionIds:
         newRol === 'supervisor'
@@ -496,7 +502,8 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
 
                   {!editingId && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                      <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>Seleccionar trabajador administrativo</label>
+                      <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{formData.rol === 'seguridad' ? 'Seleccionar trabajador de Seguridad Patrimonial' : 'Seleccionar trabajador administrativo'}</label>
+                      <small>Elige primero el rol para mostrar a los trabajadores correspondientes.</small>
                       <input
                         type="text"
                         required
@@ -515,7 +522,9 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
                       />
 
                       <datalist id="personal-administrativo">
-                        {personal.map(p => (
+                        {personal.filter(p => formData.rol === 'seguridad'
+                          ? String(p.area || '').trim().toUpperCase() === 'SEGURIDAD PATRIMONIAL'
+                          : String(p.modalidad || '').trim().toLowerCase() === 'administrativo').map(p => (
                           <option
                             key={p.id}
                             value={p.dni + ' - ' + p.nombre_completo}
@@ -634,6 +643,7 @@ export function GestionUsuariosDashboard({ puedeEditar = false }) {
                         <option value="supervisor">Supervisor</option>
                         <option value="ti">TI</option>
                         <option value="gerencia">Gerencia (solo consulta)</option>
+                        <option value="seguridad">Seguridad Patrimonial</option>
                       </select>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>

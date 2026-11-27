@@ -32,22 +32,16 @@ export const activosMovimiento = z
     ...comun,
     movimiento: z.enum(["Ingreso", "Salida"]),
     nombre: texto,
-    area: z.enum([
-      "Mantenimiento",
-      "HSE",
-      "Administración",
-      "Logística",
-      "Operaciones",
-    ]),
+    area: texto.max(100),
     motivo: texto,
-    documento: z.enum(DOCUMENTOS),
+    documento: texto.max(100),
     numero: texto,
     autoriza: texto,
     retorna: z.enum(["Sí", "No"]),
     fechaPrevista: z.union([z.literal(""), dia]).default(""),
     agente: texto,
     observaciones: opcional,
-    bienes: z.array(bien).min(1).max(500),
+    bienes: z.array(bien).min(1).max(500).optional(),
   })
   .strict();
 export const activosRetorno = z
@@ -65,7 +59,7 @@ export const activosRetorno = z
           series: z.array(texto.max(200)).max(10000).optional(),
         })
         .strict(),
-    ),
+    ).default({}),
   })
   .strict();
 
@@ -79,19 +73,7 @@ export const tercerosIngreso = z
     fechaSalida: dia,
     empresa: texto,
     responsableSitio: texto,
-    area: z
-      .enum([
-        "",
-        "Operaciones",
-        "HSE",
-        "GTH",
-        "Contabilidad",
-        "SIG",
-        "Administración",
-        "Mantenimiento",
-        "Log",
-      ])
-      .default(""),
+    area: z.string().trim().max(100).default(''),
     horaIngreso: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     motivo: texto,
   })

@@ -1,3 +1,4 @@
+import { pool as poolCatalogos } from '../../config/database.js';
 import { generarExcelSoporte, seleccionarRegistrosPermitidos } from './reportes/excel.js';
 import { cerrarPulseraSinCambio } from './cierrePulseras.js';
 import {
@@ -35,7 +36,6 @@ import {
 import {
   contextoTicket,
   OPERACIONES_INVALIDAS_TICKET,
-  IMPLEMENTOS_PERMITIDOS,
   componenteConFalla,
   obtenerOperacionesUnicas,
   obtenerClientesOperacionesUnicas,
@@ -1267,22 +1267,6 @@ export const createSupportTicket =
           'Debe indicar una fecha y hora de llegada de la unidad válidas'
       });
     }
-    if (
-      tipoSolicitudFinal ===
-      'Soporte Técnico' &&
-      !IMPLEMENTOS_PERMITIDOS.includes(
-        implementoFinal
-      )
-    ) {
-      return res
-        .status(400)
-        .json({
-          error:
-            'Seleccione el implemento que presenta la falla'
-        });
-    }
-
-
     const evidenciasSubidas = [];
 
     let ticketCreado = false;
@@ -1294,6 +1278,13 @@ export const createSupportTicket =
           req,
           'crear'
         );
+      const tipoActivo = await poolCatalogos.query('SELECT 1 FROM public.erp_catalogo_opciones WHERE catalogo=$1 AND valor=$2 AND activo', ['soporte_tipo_solicitud', tipoSolicitudFinal]);
+      if (!tipoActivo.rows.length) return res.status(400).json({error:'Seleccione un tipo de solicitud activo.'});
+      if (tipoSolicitudFinal === 'Soporte Técnico') {
+        const implementoActivo = await poolCatalogos.query('SELECT 1 FROM public.erp_catalogo_opciones WHERE catalogo=$1 AND valor=$2 AND activo', ['soporte_implemento', implementoFinal]);
+        if (!implementoActivo.rows.length) return res.status(400).json({error:'Seleccione un implemento activo.'});
+      }
+
 
       const vehiculoAutorizado =
         await obtenerVehiculoTicketPorPlaca({

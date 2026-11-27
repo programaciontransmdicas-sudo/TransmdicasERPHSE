@@ -5,7 +5,9 @@ process.env.JWT_SECRET = 'solo_pruebas_de_ticket_otra_operacion_'.repeat(3);
 let guardados = [];
 let rol = 'supervisor';
 let activa = true;
+let opcionActiva = true;
 mock.module('../src/config/database.js', { namedExports: { pool: { query: async (sql, params) => {
+  if (sql.includes('FROM public.erp_catalogo_opciones')) return { rows: opcionActiva ? [{ '?column?': 1 }] : [] };
   if (sql.includes('u.rol')) return { rows: [{ rol, estado: 'activo', persona_id: 334 }] };
   if (sql.includes('FROM vehiculos v') && sql.includes('LIMIT 1')) {
     const permitido = params[1] === true || params[2]?.includes(17);
@@ -62,4 +64,10 @@ test('TI no adquiere permiso de creación de tickets al cambiar el alcance', asy
     assert.equal(res.codigo, 403);
     assert.equal(guardados.length, previos);
   } finally { rol = 'supervisor'; }
+});
+test('una opción de soporte desactivada no crea tickets', async () => {
+  const previos=guardados.length;
+  opcionActiva=false;
+  try { assert.equal((await ejecutar([])).codigo,400); assert.equal(guardados.length,previos); }
+  finally { opcionActiva=true; }
 });

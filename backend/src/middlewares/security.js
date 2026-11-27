@@ -6,6 +6,7 @@ import {
 } from './auth.js';
 
 const PERMISSION_ROUTES = [
+  { pattern: /^\/api\/(?:configuracion-listas|opciones-listas)(?:\/|$)/, allowAuthenticated: true },
     {
     pattern: /^\/api\/notificaciones(?:\/|$)/,
     allowAuthenticated: true
@@ -96,6 +97,11 @@ export const authorizeRequest = (
 ) => {
   if (isPublicRoute(req)) {
     return next();
+  }
+
+  if (String(req.user?.rol || '').trim().toLowerCase() === 'seguridad' &&
+      !/^\/api\/(?:seguridad-patrimonial|configuracion-listas\/seguridad|opciones-listas\/seguridad)(?:\/|$)/.test(req.path)) {
+    return res.status(403).json({ error: 'Este rol solo accede a Seguridad Patrimonial' });
   }
 
   // Gerencia es exclusivamente de consulta, incluso en rutas que admiten cualquier

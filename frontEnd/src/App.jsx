@@ -202,6 +202,10 @@ function App() {
   useEffect(() => {
     if (user) {
       setViewMode("admin");
+      if (String(user.rol || '').trim().toLowerCase() === 'seguridad') {
+        setActiveTabState('seguridad');
+        setIsSeguridadOpen(true);
+      }
     }
     // Pantalla de carga artificial de 1.5s
     const timer = setTimeout(() => setIsAppLoading(false), 1500);
@@ -262,6 +266,7 @@ function App() {
     user?.rol?.toLowerCase() === "admin" ||
     user?.rol?.toLowerCase() === "administrador";
   const isSupervisor = String(user?.rol || '').trim().toLowerCase() === 'supervisor';
+  const isSeguridad = String(user?.rol || '').trim().toLowerCase() === 'seguridad';
   const hasAccess = (modulo) => {
     if (isAdmin) return true;
 
@@ -336,7 +341,7 @@ function App() {
           onLoginSuccess={(u) => {
             setUser(u);
             setViewMode("admin");
-            setActiveTab("resumen");
+            setActiveTab(String(u?.rol || '').trim().toLowerCase() === 'seguridad' ? 'seguridad' : 'resumen');
           }}
         />
       </>
@@ -662,7 +667,7 @@ function App() {
             </div>
           )}
 
-          {isAdmin && (
+          {(isAdmin || isSeguridad) && (
             <div className="erp-nav-group erp-area-group erp-security-group">
               <MenuToggle
                 icon="shield"
@@ -726,7 +731,7 @@ function App() {
           {hasAccess("reportes") && (
             <NavItem tab="reportes" icon="chart" label="Reportes Gerenciales" />
           )}
-          {(isAdmin || String(user?.rol || '').trim().toLowerCase() === 'ti') && <NavItem tab="configuraciones" icon="shield" label="Configuraciones" />}
+          {(['admin','administrador','ti','gerencia','seguridad'].includes(String(user?.rol || '').trim().toLowerCase())) && <NavItem tab="configuraciones" icon="shield" label="Configuraciones" />}
           {hasAccess("usuarios") && (
             <NavItem tab="usuarios" icon="shield" label="Gestión de Usuarios" />
           )}
@@ -757,9 +762,9 @@ function App() {
             >
               <AppIcon name={isDarkMode ? "sun" : "moon"} size={18} />
             </button>
-            <NotificacionesBell
+            {!isSeguridad && <NotificacionesBell
               onNavigate={setActiveTab}
-            />
+            />}
             <div className="erp-user-info">
               <div>
                 <strong>{user.username}</strong>
@@ -782,8 +787,8 @@ function App() {
         </header>
 
         <main className="main-content-admin">
-          {activeTab === "configuraciones" && (isAdmin || String(user?.rol || '').trim().toLowerCase() === 'ti') && <ConfigTiposEntregas />}
-          {activeTab === "seguridad" && isAdmin && (
+          {activeTab === "configuraciones" && (['admin','administrador','ti','gerencia','seguridad'].includes(String(user?.rol || '').trim().toLowerCase())) && <ConfigTiposEntregas usuario={user} />}
+          {activeTab === "seguridad" && (isAdmin || isSeguridad) && hasAccess("seguridad") && (
             <SeguridadPatrimonial
               tipo={seccionSeguridad}
               onTipoChange={cambiarSeccionSeguridad}
@@ -889,12 +894,12 @@ function App() {
           {activeTab === "usuarios" && hasAccess("usuarios") && <GestionUsuariosDashboard puedeEditar={isAdmin} />}
         </main>
       </div>
-      <AsistenteERPHSE
+      {!isSeguridad && <AsistenteERPHSE
         user={user}
         isAdmin={isAdmin}
         hasAccess={hasAccess}
         onNavigate={(tab) => setActiveTab(tab)}
-      />
+      />}
 
     </div>
   );
