@@ -1,0 +1,49 @@
+[
+  {
+    "titulo": "Inspección inicial",
+    "actividades": [
+      "Verificar el encendido, apagado y tiempo de inicio de la laptop.",
+      "Realizar limpieza externa de pantalla, teclado y carcasa.",
+      "Verificar el funcionamiento del teclado y touchpad.",
+      "Inspeccionar la pantalla, bisagras y estructura física.",
+      "Revisar el cargador, conector de alimentación y batería."
+    ]
+  },
+  {
+    "titulo": "Limpieza y refrigeración",
+    "actividades": [
+      "Realizar limpieza interna de rejillas y sistema de ventilación.",
+      "Inspeccionar y limpiar el ventilador y disipador.",
+      "Evaluar la temperatura del procesador durante su funcionamiento..",
+      "Evaluar y realizar el cambio de pasta térmica cuando corresponda."
+    ]
+  },
+  {
+    "titulo": "Componentes y conexiones",
+    "actividades": [
+      "Revisar el consumo y rendimiento del procesador y memoria RAM.",
+      "Verificar el estado de salud del disco o unidad SSD.",
+      "Revisar los puertos USB, HDMI, audio y conectividad Wi-Fi.",
+      "Realizar una inspección técnica detallada de la placa madre y componentes internos.",
+      "Verificar las conexiones internas, flexores, cables y conectores de los componentes.",
+      "Evaluar el estado de los módulos de memoria RAM y verificar su funcionamiento.",
+      "Realizar pruebas de diagnóstico del almacenamiento y verificar posibles errores o sectores defectuosos.",
+      "Evaluar el estado del sistema de refrigeración y comprobar la correcta disipación del calor.",
+      "Inspeccionar el circuito de alimentación, batería y funcionamiento del sistema de carga."
+    ]
+  },
+  {
+    "titulo": "Sistema y seguridad",
+    "actividades": [
+      "Verificar el espacio de almacenamiento, antivirus y alertas del sistema.",
+      "Revisar actualizaciones, controladores y programas de inicio.",
+      "Evaluar la integridad del sistema operativo, archivos del sistema y seguridad del equipo."
+    ]
+  },
+  {
+    "titulo": "Pruebas finales",
+    "actividades": [
+      "Realizar pruebas generales de estabilidad y rendimiento de hardware y software."
+    ]
+  }
+]

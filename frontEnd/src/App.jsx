@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { FlotasDashboard } from "./components/FlotasDashboard";
 import { ResumenDashboard } from "./components/ResumenDashboard";
 import { EntregasTIDashboard } from "./components/EntregasTIDashboard";
+import { MantenimientoOficina } from './components/MantenimientoOficina';
 import { MantenimientoTecnico } from "./components/MantenimientoTecnico";
 import { SoporteTicketsDashboard } from "./components/SoporteTicketsDashboard";
 import { PublicPortal } from "./components/PublicPortal";
@@ -267,6 +268,7 @@ function App() {
     user?.rol?.toLowerCase() === "administrador";
   const isSupervisor = String(user?.rol || '').trim().toLowerCase() === 'supervisor';
   const isSeguridad = String(user?.rol || '').trim().toLowerCase() === 'seguridad';
+  const puedeVerOficina = ['admin','administrador','ti','gerencia'].includes(String(user?.rol || '').trim().toLowerCase());
   const hasAccess = (modulo) => {
     if (isAdmin) return true;
 
@@ -639,8 +641,13 @@ function App() {
                             <MantenimientoSubItem
                               vista="programa"
                               icon="clipboard"
-                              label="Programa"
+                              label="Mantenimiento flota"
                             />
+                            {puedeVerOficina && <MantenimientoSubItem
+                              vista="oficina"
+                              icon="clipboard"
+                              label="Mantenimiento oficina"
+                            />}
                             <MantenimientoSubItem
                               vista="unidades"
                               icon="truck"
@@ -875,7 +882,8 @@ function App() {
               usuario={user}
             />
           )}
-          {activeTab === "mantenimiento" && hasAccess("mantenimiento") && (
+          {activeTab === "mantenimiento" && hasAccess("mantenimiento") && mantenimientoVista === "oficina" && puedeVerOficina && <MantenimientoOficina puedeEditar={isAdmin || !!user?.permisos?.mantenimiento?.editar} />}
+          {activeTab === "mantenimiento" && hasAccess("mantenimiento") && (mantenimientoVista !== "oficina" || !puedeVerOficina) && (
             <MantenimientoTecnico
               usuario={user}
               permisos={

@@ -11,6 +11,7 @@ import {
   cambiarEstadoPrograma
 } from './controller.js';
 
+import oficinaRoutes from '../mantenimientoOficina/routes.js';
 import unidadesRoutes from './unidades/routes.js';
 import frecuenciasRoutes from './frecuencias/routes.js';
 import programacionRoutes from './programacion/routes.js';
@@ -20,6 +21,9 @@ import { listarHistorialSupervisor } from './historialSupervisor.js';
 const router = Router();
 
 router.get('/historial-supervisor', listarHistorialSupervisor);
+
+// Debe declararse antes de /:id. Hereda el permiso de mantenimiento.
+router.use('/oficina', oficinaRoutes);
 
 // ==========================================
 // PROGRAMAS DE MANTENIMIENTO (TI-PR-01)

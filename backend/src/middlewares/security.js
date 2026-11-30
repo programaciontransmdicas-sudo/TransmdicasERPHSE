@@ -99,6 +99,11 @@ export const authorizeRequest = (
     return next();
   }
 
+  if (/^\/api\/programas-mantenimiento\/oficina(?:\/|$)/.test(req.path) &&
+      !['admin', 'administrador', 'ti', 'gerencia'].includes(String(req.user?.rol || '').trim().toLowerCase())) {
+    return res.status(403).json({ error: 'Acceso reservado a TI, administración y gerencia' });
+  }
+
   if (String(req.user?.rol || '').trim().toLowerCase() === 'seguridad' &&
       !/^\/api\/(?:seguridad-patrimonial|configuracion-listas\/seguridad|opciones-listas\/seguridad)(?:\/|$)/.test(req.path)) {
     return res.status(403).json({ error: 'Este rol solo accede a Seguridad Patrimonial' });
