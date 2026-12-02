@@ -13,14 +13,17 @@ import { crearCargaERP, crearControladoresEscritura } from './formularios/contro
 const router = Router();
 router.use((req, res, next) => {
   const rol = String(req.user?.rol || '').trim().toLowerCase();
-  if (['admin', 'administrador', 'seguridad'].includes(rol)) return next();
+  if (rol === 'gerencia' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+  return res.status(403).json({ error: 'Gerencia solo tiene acceso de consulta.' });
+}
+if (['admin', 'administrador', 'seguridad', 'gerencia'].includes(rol)) return next();
   return res.status(403).json({ error: 'Acceso restringido a Seguridad Patrimonial.' });
 });
 const controller = crearControladores(crearServicio(crearRepositorio(pool)), cloudinary);
 const escritura = crearControladoresEscritura(crearEscrituraService({ pool, almacen: crearAlmacenERP(cloudinary) }));
 
 // Se monta después del JWT y de authorizeRequest del ERP.
-router.get('/catalogos/:tipo', requirePermiso('seguridad', 'editar'), buscarCatalogo);
+router.get('/catalogos/:tipo', requirePermiso('seguridad', 'ver'), buscarCatalogo);
 router.get('/resumen', controller.resumen);
 router.get('/registros/:tipo/exportar', controller.exportar);
 router.get('/registros/:tipo/:id/archivos/:archivoId', controller.archivo);

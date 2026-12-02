@@ -268,6 +268,7 @@ function App() {
     user?.rol?.toLowerCase() === "administrador";
   const isSupervisor = String(user?.rol || '').trim().toLowerCase() === 'supervisor';
   const isSeguridad = String(user?.rol || '').trim().toLowerCase() === 'seguridad';
+  const isGerencia = String(user?.rol || '').trim().toLowerCase() === 'gerencia';
   const puedeVerOficina = ['admin','administrador','ti','gerencia'].includes(String(user?.rol || '').trim().toLowerCase());
   const hasAccess = (modulo) => {
     if (isAdmin) return true;
@@ -674,7 +675,7 @@ function App() {
             </div>
           )}
 
-          {(isAdmin || isSeguridad) && (
+          {(isAdmin || isSeguridad || isGerencia) && (
             <div className="erp-nav-group erp-area-group erp-security-group">
               <MenuToggle
                 icon="shield"
@@ -795,7 +796,7 @@ function App() {
 
         <main className="main-content-admin">
           {activeTab === "configuraciones" && (['admin','administrador','ti','gerencia','seguridad'].includes(String(user?.rol || '').trim().toLowerCase())) && <ConfigTiposEntregas usuario={user} />}
-          {activeTab === "seguridad" && (isAdmin || isSeguridad) && hasAccess("seguridad") && (
+          {activeTab === "seguridad" && (isAdmin || isSeguridad || isGerencia) && hasAccess("seguridad") && (
             <SeguridadPatrimonial
               tipo={seccionSeguridad}
               onTipoChange={cambiarSeccionSeguridad}

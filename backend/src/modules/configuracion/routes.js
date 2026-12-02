@@ -58,7 +58,7 @@ export function crearRutasOpciones(pool) {
   const r=Router();
   r.get('/:area',async(req,res,next)=>{
     const {area}=req.params, rol=String(req.user?.rol||'').trim().toLowerCase();
-    const permitido=area==='seguridad'?['admin','administrador','seguridad'].includes(rol):area==='ti' && ['admin','administrador','ti','supervisor','gerencia'].includes(rol);
+    const permitido=area==='seguridad'?['admin','administrador','seguridad','gerencia'].includes(rol):area==='ti' && ['admin','administrador','ti','supervisor','gerencia'].includes(rol);
     if(!permitido)return res.status(403).json({error:'No autorizado.'});
     try {const ids=Object.keys(CATALOGOS).filter(k=>CATALOGOS[k].area===area);const {rows}=await pool.query('SELECT catalogo,valor FROM public.erp_catalogo_opciones WHERE catalogo=ANY($1::text[]) AND activo ORDER BY id',[ids]);res.set('Cache-Control','private, no-store').json({opciones:rows});}catch(e){next(e);}
   });
