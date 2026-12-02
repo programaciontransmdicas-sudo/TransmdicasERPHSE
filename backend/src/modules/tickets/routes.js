@@ -1,6 +1,7 @@
 import {
   Router
 } from 'express';
+import { rateLimit } from 'express-rate-limit';
 
 import {
   requireAdmin,
@@ -173,8 +174,33 @@ protectedTicketCreationRoutes.post(
 export const publicTicketCreationRoutes =
   Router();
 
+const limitarTicketsPublicos = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes. Inténtelo nuevamente más tarde.' }
+});
+
+let cargasPublicasActivas = 0;
+const limitarCargasPublicas = (_req, res, next) => {
+  if (cargasPublicasActivas >= 2) {
+    return res.status(503).json({ error: 'El servicio está ocupado. Inténtelo nuevamente en unos momentos.' });
+  }
+  cargasPublicasActivas += 1;
+  let liberada = false;
+  const liberar = () => {
+    if (!liberada) { liberada = true; cargasPublicasActivas -= 1; }
+  };
+  res.once('finish', liberar);
+  res.once('close', liberar);
+  next();
+};
+
 publicTicketCreationRoutes.post(
   '/incidentes-soporte',
+  limitarTicketsPublicos,
+  limitarCargasPublicas,
   receiveTicketEvidence,
   createSupportTicket
 );

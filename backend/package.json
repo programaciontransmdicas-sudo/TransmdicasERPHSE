@@ -24,7 +24,7 @@
     "express-rate-limit": "^8.7.0",
     "file-type": "^21.3.4",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.1.1",
+    "multer": "^2.5.0",
     "pdfkit": "^0.18.0",
     "pdfkit-table": "^0.2.11",
     "pg": "^8.11.5",
@@ -33,11 +33,17 @@
   },
   "overrides": {
     "express": {
-      "qs": "6.16.0"
+      "qs": "6.17.1"
     },
     "exceljs": {
       "uuid": "11.1.1"
-    }
+    },
+    "body-parser": {
+      ".": "1.20.9",
+      "qs": "6.17.1"
+    },
+    "follow-redirects": "1.16.3",
+    "ip-address": "10.7.7"
   },
   "devDependencies": {
     "node-fetch": "^3.3.2"

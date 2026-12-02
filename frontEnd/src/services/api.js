@@ -717,15 +717,6 @@ export const api = {
     return response.json();
   },
 
-  updateVehiculo: async (placa, data) => {
-    const response = await fetchWithAuth(`${BASE_URL}/vehiculos/${placa}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error('Error al actualizar vehiculo');
-    return response.json();
-  },
-
   createVehiculo: async (data) => {
     const response = await fetchWithAuth(`${BASE_URL}/vehiculos/`, {
       method: 'POST',
@@ -734,15 +725,6 @@ export const api = {
     if (!response.ok) {
       const err = await response.json();
       throw new Error(err.error || 'Error al crear vehiculo');
-    }
-    return response.json();
-  },
-
-  deleteVehiculo: async (placa) => {
-    const response = await fetchWithAuth(`${BASE_URL}/vehiculos/${placa}`, { method: 'DELETE' });
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.error || 'Error al eliminar');
     }
     return response.json();
   },

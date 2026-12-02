@@ -59,6 +59,7 @@ test('Nombre exige separación explícita y normaliza espacios y coma', () => {
 });
 test('Ticket con placa formateada usa clave real y guarda llegada y persona', async () => {
   consultas = []; consultar = async sql => {
+    if (sql.includes('erp_catalogo_opciones')) return { rows: [{ '?column?': 1 }] };
     if (sql.includes('u.rol')) return { rows: [{ rol: 'admin', estado: 'activo', persona_id: 5 }] };
     if (sql.includes('FROM vehiculos')) return { rows: [{ placa: 'V0J700', cliente_operacion_id: 17 }] };
     if (sql.includes('FROM personal')) return { rows: [{ id: 5, nombre_completo: 'PEREZ, JUAN' }] };

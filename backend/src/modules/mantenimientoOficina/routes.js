@@ -16,11 +16,15 @@ router.get('/mi-identidad',async(req,res)=>{
   try {const {identidadUsuario}=await import('./identidad.js');const identidad=await identidadUsuario(await obtenerPool(),req.user?.id);res.set('Cache-Control','no-store');return res.json(identidad);}
   catch(error){return responderError(res,error);}
 });
-router.get('/programa', async (_req, res) => {
+router.get('/programa', async (req, res) => {
   try {
+    const despues = String(req.query.despues || '0');
+    if (!/^(0|[1-9]\d{0,17})$/.test(despues)) return res.status(400).json({error:'Cursor de programa inválido.'});
     const pool=await obtenerPool();
-    const resultado=await pool.query(`SELECT v.id AS visita_id,v.ciclo,v.origen_visita_id,v.fecha_original,v.fecha_programada,v.estado AS estado_visita,v.motivo_reprogramacion,v.revision AS revision_visita,e.id AS equipo_id,e.codigo,e.nombre_usuario,e.area,e.ubicacion,e.marca,e.modelo,e.condicion,CASE WHEN v.ciclo>1 THEN 'ATENDIDO' ELSE e.criticidad END AS criticidad,e.criticidad AS criticidad_original,e.serie,e.observacion,e.requiere_revision,o.id AS orden_id,o.estado AS estado_orden,o.tecnico,o.tecnico_dni,o.tecnico_persona_id,o.fecha_ejecucion,o.duracion_minutos,o.diagnostico,o.observaciones,o.checklist,o.revision FROM ti_oficina_visita v JOIN ti_oficina_equipo e ON e.id=v.equipo_id LEFT JOIN ti_oficina_orden o ON o.visita_id=v.id AND o.estado <> 'ANULADA' ORDER BY v.ciclo,v.fecha_programada,v.id LIMIT 5000`);
-    res.set('Cache-Control','no-store');return res.json({ visitas:resultado.rows });
+    const resultado=await pool.query(`SELECT v.id AS visita_id,v.ciclo,v.origen_visita_id,v.fecha_original,v.fecha_programada,v.estado AS estado_visita,v.motivo_reprogramacion,v.revision AS revision_visita,e.id AS equipo_id,e.codigo,e.nombre_usuario,e.area,e.ubicacion,e.marca,e.modelo,e.condicion,CASE WHEN v.ciclo>1 THEN 'ATENDIDO' ELSE e.criticidad END AS criticidad,e.criticidad AS criticidad_original,e.serie,e.observacion,e.requiere_revision,o.id AS orden_id,o.estado AS estado_orden,o.tecnico,o.tecnico_dni,o.tecnico_persona_id,o.fecha_ejecucion,o.duracion_minutos,o.diagnostico,o.observaciones,o.checklist,o.revision FROM ti_oficina_visita v JOIN ti_oficina_equipo e ON e.id=v.equipo_id LEFT JOIN ti_oficina_orden o ON o.visita_id=v.id AND o.estado <> 'ANULADA' WHERE v.id > $1::bigint ORDER BY v.id LIMIT 501`, [despues]);
+    const visitas = resultado.rows.slice(0, 500);
+    const siguiente = resultado.rows.length > 500 ? String(visitas.at(-1).visita_id) : null;
+    res.set('Cache-Control','no-store');return res.json({ visitas, siguiente });
   } catch(error){return responderError(res,error);}
 });
 router.patch('/visitas/:id/reprogramar',async(req,res)=>{

@@ -6,6 +6,7 @@ const client={
     llamadas.push({sql,params});
     if(sql.includes('SELECT a.*'))return {rows:existeActividad?[{id:7,orden_trabajo_detalle_id:9,estado:'PENDIENTE'}]:[]};
     if(sql.includes('UPDATE ordenes_trabajo_detalle_actividades'))return {rows:[{id:7,estado:params[1],observacion:params[2],actualizado_en:'2026-10-12T12:00:00Z'}]};
+    if(sql.includes('e.nivel_mantenimiento AS nivel_programado'))return {rows:[{id:9,estado:'PENDIENTE',nivel_completado:null,nivel_programado:'M1'}]};
     if(sql.includes('a.descripcion_snapshot AS descripcion'))return {rows:pendientes};
     return {rows:[]};
   },release:()=>llamadas.push({sql:'RELEASE'})

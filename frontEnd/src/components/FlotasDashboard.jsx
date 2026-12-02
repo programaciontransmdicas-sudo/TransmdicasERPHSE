@@ -512,7 +512,7 @@ export function FlotasDashboard({ permisos, usuario }) {
       </div>
 
       {showInspectionModal && <InspectionModal onClose={() => { setShowInspectionModal(false); setEditInspData(null); }} onReload={loadData} vehiculosExistentes={vehiculos} editInsp={editInspData} />}
-      {historyPlaca && <HistoryModal placa={historyPlaca} onClose={() => setHistoryPlaca(null)} onEdit={(insp) => { setEditInspData(insp); setShowInspectionModal(true); }} refreshTrigger={refreshTrigger} permisos={permisos} />}
+      {historyPlaca && <HistoryModal placa={historyPlaca} onClose={() => setHistoryPlaca(null)} onEdit={(insp) => { setEditInspData(insp); setShowInspectionModal(true); }} refreshTrigger={refreshTrigger} permisos={permisos} puedeEliminar={['admin', 'administrador'].includes(String(usuario?.rol || '').trim().toLowerCase())} />}
       {showExportModal && <ExportModal onClose={() => setShowExportModal(false)} />}
     </div>
   );
@@ -687,7 +687,7 @@ function ExportModal({ onClose }) {
 // ==========================================
 // MODAL DE HISTORIAL
 // ==========================================
-function HistoryModal({ placa, onClose, onEdit, refreshTrigger, permisos }) {
+function HistoryModal({ placa, onClose, onEdit, refreshTrigger, permisos, puedeEliminar }) {
   const [inspecciones, setInspecciones] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -820,7 +820,7 @@ function HistoryModal({ placa, onClose, onEdit, refreshTrigger, permisos }) {
                               {(!permisos || permisos.editar !== false) && (
                                 <>
                                   <button onClick={() => handleEdit(insp)} className="ui-icon-button" title="Editar datos"><UiIcon name="edit" size={16} /></button>
-                                  <button onClick={() => handleDelete(insp.id)} className="ui-icon-button ui-icon-button-danger" title="Eliminar permanentemente"><UiIcon name="trash" size={16} /></button>
+                                  {puedeEliminar && <button onClick={() => handleDelete(insp.id)} className="ui-icon-button ui-icon-button-danger" title="Eliminar permanentemente"><UiIcon name="trash" size={16} /></button>}
                                 </>
                               )}
                             </div>

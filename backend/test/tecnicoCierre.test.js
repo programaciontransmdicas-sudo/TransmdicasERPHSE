@@ -448,6 +448,7 @@ let falloRecalculo = false;
 
 mock.module('../src/modules/programas/programacion/ordenes/repository.js', {
   namedExports: {
+    reemplazarEvidenciaCerrada: async () => { throw new Error('Operación fuera de esta prueba'); },
     obtenerOrdenParaEscritura: async () => ordenEnBase,
     obtenerResultadoDeVisita: async () => ({
       id: 12575,
@@ -540,6 +541,12 @@ mock.module('../src/services/auditService.js', {
     }
   }
 });
+
+mock.module('../src/services/cloudinaryService.js', { namedExports: {
+  subirEvidenciaAutenticada: async () => { throw new Error('Carga no prevista en esta prueba'); },
+  destruirEvidenciaAutenticada: async () => {},
+  urlFirmadaEvidencia: () => 'https://example.test/evidencia'
+} });
 
 mock.module('../src/modules/programas/programacion/ordenes/checklist.js', { namedExports: { validarChecklistAlCerrar: async () => {} } });
 

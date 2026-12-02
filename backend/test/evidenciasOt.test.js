@@ -780,6 +780,7 @@ let alSubir;
 
 mock.module('../src/modules/programas/programacion/ordenes/repository.js', {
   namedExports: {
+    reemplazarEvidenciaCerrada: async () => { throw new Error('Operación fuera de esta prueba'); },
     obtenerOrdenParaEscritura: async (programaId, programacionId, otId) => {
       llamadas.push(['LOCK_OT', otId]);
 

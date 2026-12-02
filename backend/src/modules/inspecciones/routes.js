@@ -5,6 +5,7 @@ import {
 import {
   upload
 } from '../../middlewares/upload.js';
+import { requireAdmin } from '../../middlewares/auth.js';
 
 import {
   listarHistorial,
@@ -49,6 +50,7 @@ router.put(
 
 router.delete(
   '/:id',
+  requireAdmin,
   borrarInspeccion
 );
 

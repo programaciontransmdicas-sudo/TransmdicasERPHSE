@@ -7,7 +7,7 @@ const datos = { fecha_negocio:'2026-11-12', unidades:[{placa:'ABC123',estado:'PO
 ] };
 mock.module('../src/modules/stats/mantenimiento.js', {namedExports:{leerIndicadoresMantenimiento: async filtros => { consulta=filtros; return datos; }}});
 mock.module('../src/modules/publico/repository.js', {namedExports:{
-  obtenerTrabajosTI:async()=>[], obtenerUltimaInspeccionPublica:async()=>({img_tablet:'old.jpg'}), obtenerUltimoIncidentePublico:async()=>null
+  obtenerTrabajosTI:async()=>[], obtenerInspeccionesHoy:async()=>3, obtenerUltimaInspeccionPublica:async()=>({img_tablet:'old.jpg'}), obtenerUltimoIncidentePublico:async()=>null
 }});
 mock.module('../src/modules/publico/service.js', {namedExports:{
   normalizarPlacaPublica:s=>s.replace('-', ''), construirUrlImagen:(_req,x)=>x ? `/uploads/${x}` : null
@@ -24,5 +24,6 @@ test('La consulta pública usa resultados de mantenimiento y etiqueta fotos hist
 test('La actividad pública usa las OT, sin publicar identificadores internos de fotos', async () => {
   const r=respuesta(); await obtenerStatsPublicos({},r);
   assert.equal(r.codigo,200); assert.equal(r.datos.ticker[0].estado,'EJECUTADO_PARCIAL');
+  assert.equal(r.datos.inspeccionesHoy,3); assert.equal(r.datos.mantenimientosHoy,0);
   assert.equal(JSON.stringify(r.datos).includes('old.jpg'),false);
 });

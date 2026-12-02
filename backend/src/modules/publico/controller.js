@@ -1,5 +1,5 @@
 import { leerIndicadoresMantenimiento } from '../stats/mantenimiento.js';
-import { obtenerTrabajosTI, obtenerUltimaInspeccionPublica, obtenerUltimoIncidentePublico } from './repository.js';
+import { obtenerTrabajosTI, obtenerUltimaInspeccionPublica, obtenerUltimoIncidentePublico, obtenerInspeccionesHoy } from './repository.js';
 import { construirUrlImagen, normalizarPlacaPublica } from './service.js';
 
 // ==========================================
@@ -13,8 +13,9 @@ export const obtenerStatsPublicos = async (_req, res) => {
     ]);
     const ticker = [...datos.ordenes].sort((a, b) => `${b.fecha_cierre || ''} ${b.hora || ''}`.localeCompare(`${a.fecha_cierre || ''} ${a.hora || ''}`)).slice(0, 10).map(o => ({ placa: o.placa, hora: o.hora, fecha: o.fecha, estado: o.resultado }));
     const mantenimientosHoy = datos.ordenes.filter(o => o.fecha === datos.fecha_negocio).length;
+    const inspeccionesHoy = await obtenerInspeccionesHoy(datos.fecha_negocio);
     return res.json({ totalFlota: datos.unidades.length, mantenimientosHoy,
-      inspeccionesHoy: mantenimientosHoy, ticker,
+      inspeccionesHoy, ticker,
       trabajosTI: trabajos.map(t => ({ id: t.id, tipo: t.tipo_solicitud, placa: t.placa })) });
   } catch (error) {
     console.error('Error obteniendo estadísticas públicas:', error.message);
