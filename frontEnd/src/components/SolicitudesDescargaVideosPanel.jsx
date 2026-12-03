@@ -1,3 +1,4 @@
+import { PaginacionSoporte, usePaginacionSoporte } from './reportesSoporte/PaginacionSoporte';
 import { FiltrosSoporte, useFiltrosSoporte } from './reportesSoporte/FiltrosSoporte';
 import { formatearPlaca } from '../utils/formatos';
 import { useCallback, useEffect, useState } from 'react';
@@ -67,6 +68,7 @@ export function SolicitudesDescargaVideosPanel({
   const [loading, setLoading] = useState(true);
   const filtros = useFiltrosSoporte('videos', solicitudes);
   const filtrados = filtros.filtrar(solicitudes);
+  const paginacion = usePaginacionSoporte(filtrados, JSON.stringify(filtros.filtros));
 
   const [updatingId, setUpdatingId] = useState(null);
   const [respuesta, setRespuesta] = useState(null);
@@ -219,7 +221,7 @@ export function SolicitudesDescargaVideosPanel({
           borderRadius: '1rem',
           backgroundColor: 'var(--card-bg)'
         }}>
-          <table style={{
+          <table className="soporte-tabla-adaptable" style={{
             width: '100%',
             minWidth: '1100px',
             borderCollapse: 'collapse'
@@ -262,7 +264,7 @@ export function SolicitudesDescargaVideosPanel({
             </thead>
 
             <tbody>
-              {filtrados.map(solicitud => {
+              {paginacion.registros.map(solicitud => {
                 const colorEstado =
                   COLORES_ESTADO[solicitud.estado] ||
                   COLORES_ESTADO.Pendiente;
@@ -275,19 +277,19 @@ export function SolicitudesDescargaVideosPanel({
                       borderBottom: '1px solid var(--border-color)'
                     }}
                   >
-                    <td style={{ padding: '0.85rem', fontWeight: '700' }}>
+                    <td data-label="Solicitud" style={{ padding: '0.85rem', fontWeight: '700' }}>
                       DVD-{String(solicitud.id).padStart(4, '0')}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Solicitante" style={{ padding: '0.85rem' }}>
                       {solicitud.nombre_solicitante || '—'}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Operación" style={{ padding: '0.85rem' }}>
                       {solicitud.operacion}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Placas" style={{ padding: '0.85rem' }}>
                       <div style={{
                         display: 'flex',
                         gap: '0.35rem',
@@ -312,7 +314,7 @@ export function SolicitudesDescargaVideosPanel({
                       </div>
                     </td>
 
-                    <td style={{ padding: '0.85rem', whiteSpace: 'nowrap' }}>
+                    <td data-label="Descarga solicitada" style={{ padding: '0.85rem', whiteSpace: 'nowrap' }}>
                       {(solicitud.detalles_placas || (solicitud.placas || []).map(placa => ({ ...solicitud, placa }))).map(detalle => (
                         <div key={detalle.placa} style={{ marginBottom: '0.75rem' }}>
                           <strong>{formatearPlaca(detalle.placa)} · {formatearFecha(detalle.fecha_descarga)}</strong>
@@ -326,7 +328,7 @@ export function SolicitudesDescargaVideosPanel({
                       ))}
                     </td>
 
-                    <td style={{
+                    <td data-label="Motivo" style={{
                       padding: '0.85rem',
                       maxWidth: '240px',
                       whiteSpace: 'normal'
@@ -334,11 +336,11 @@ export function SolicitudesDescargaVideosPanel({
                       {solicitud.motivo}
                     </td>
 
-                    <td style={{ padding: '0.85rem', whiteSpace: 'nowrap' }}>
+                    <td data-label="Ingreso" style={{ padding: '0.85rem', whiteSpace: 'nowrap' }}>
                       {formatearFechaHora(solicitud.fecha_ingreso)}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Estado" style={{ padding: '0.85rem' }}>
                       {canManage ? (
                         <select
                           value={solicitud.estado}
@@ -376,7 +378,7 @@ export function SolicitudesDescargaVideosPanel({
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Respuesta" style={{ padding: '0.85rem' }}>
                       {(solicitud.estado === 'Atendida' || solicitud.enlaces_videos?.length > 0) &&
                         <button type="button" className="ui-button ui-button-secondary" onClick={() => setRespuesta({ solicitud, soloLectura: true })}>Ver respuesta</button>}
                       {canManage && solicitud.estado === 'Atendida' &&
@@ -384,7 +386,7 @@ export function SolicitudesDescargaVideosPanel({
                           style={{ marginTop: '0.4rem' }} onClick={() => setRespuesta({ solicitud, soloLectura: false })}>Editar entrega</button>}
                     </td>
                     {isAdmin && (
-                      <td style={{ padding: '0.85rem' }}>
+                      <td data-label="Acciones" style={{ padding: '0.85rem' }}>
                         <button
                           type="button"
                           className="ui-button ui-button-danger"
@@ -403,6 +405,7 @@ export function SolicitudesDescargaVideosPanel({
           </table>
         </div>
       )}
+      <PaginacionSoporte control={paginacion} nombre="solicituds" />
       {respuesta && <RespuestaSolicitudVideosModal key={respuesta.solicitud.id + String(respuesta.soloLectura)}
         solicitud={respuesta.solicitud} soloLectura={respuesta.soloLectura}
         guardando={updatingId === respuesta.solicitud.id}

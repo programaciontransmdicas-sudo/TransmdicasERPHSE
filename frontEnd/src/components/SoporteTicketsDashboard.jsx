@@ -1,3 +1,5 @@
+import { PaginacionSoporte, usePaginacionSoporte } from './reportesSoporte/PaginacionSoporte';
+import './reportesSoporte/soporteResponsive.css';
 import { opcionesListas } from '../services/opcionesListas';
 import { formatearPlaca } from '../utils/formatos';
 import React, { useState, useEffect } from 'react';
@@ -1083,6 +1085,12 @@ export function SoporteTicketsDashboard({
   return filtrosTickets.filtrar(list);
 };
 
+  const claveFiltros = JSON.stringify(filtrosTickets.filtros);
+  const paginaPropios = usePaginacionSoporte(tickets);
+  const paginaHistorial = usePaginacionSoporte(getFilteredList(resueltos), claveFiltros);
+  const activosFiltrados = getFilteredList([...pendientes, ...enProceso].filter(ticket => statusFilter === 'Todos' || ticket.estado === statusFilter));
+  const paginaTablero = usePaginacionSoporte(activosFiltrados, `${claveFiltros}:${statusFilter}`);
+
   const handleDragStart = (e, id) => {
     e.dataTransfer.setData('ticketId', id);
     // Usamos setTimeout para que la tarjeta no desaparezca mientras se arrastra (truco de Chrome)
@@ -1141,6 +1149,7 @@ export function SoporteTicketsDashboard({
     if (statusFilter !== 'Todos' && statusFilter !== status) return null;
 
     const list = getFilteredList(ticketsList);
+    const visibles = paginaTablero.registros.filter(ticket => ticket.estado === status);
 
     return (
       <div
@@ -1163,12 +1172,12 @@ export function SoporteTicketsDashboard({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {list.length === 0 ? (
+          {visibles.length === 0 ? (
             <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem', backgroundColor: 'var(--bg-color)', borderRadius: '0.5rem', border: '2px dashed #E5E7EB', height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {canManage ? 'Soltar aquí' : 'No hay tickets en esta columna'}
+              {list.length ? 'No hay tickets en esta página' : canManage ? 'Soltar aquí' : 'No hay tickets en esta columna'}
             </div>
           ) : (
-            list.map(ticket => (
+            visibles.map(ticket => (
               <div
                 key={ticket.id}
                 draggable={canManage && status !== 'Resuelto'}
@@ -1355,8 +1364,8 @@ export function SoporteTicketsDashboard({
               No tienes solicitudes registradas.
             </div>
           ) : (
-            tickets.map(ticket => (
-              <div key={ticket.id} style={{ padding: '1.5rem', backgroundColor: 'var(--card-bg)', borderRadius: '1rem', border: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            paginaPropios.registros.map(ticket => (
+              <div className="soporte-ticket-propio" key={ticket.id} style={{ padding: '1.5rem', backgroundColor: 'var(--card-bg)', borderRadius: '1rem', border: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-primary)' }}>{ticket.tipo_solicitud} {formatearPlaca(ticket.placa) ? `- ${formatearPlaca(ticket.placa)}` : ''}</h3>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{ticket.descripcion}</p>
@@ -1381,6 +1390,8 @@ export function SoporteTicketsDashboard({
             ))
           )}
         </div>
+
+        {activeTab !== 'VIDEOS' && activeTab !== 'PULSERAS' && <PaginacionSoporte control={paginaPropios} nombre="mis tickets" />}
 
         {activeTab === 'VIDEOS' && (
           <SolicitudesDescargaVideosPanel
@@ -1573,7 +1584,7 @@ export function SoporteTicketsDashboard({
       </div>
 
       {/* Pestañas (Tabs) KANBAN vs HISTORIAL */}
-      <div style={{ display: 'flex', borderBottom: '2px solid #E5E7EB', marginBottom: '1.5rem', gap: '1rem' }}>
+      <div className="soporte-pestanas" style={{ display: 'flex', borderBottom: '2px solid #E5E7EB', marginBottom: '1.5rem', gap: '1rem' }}>
         <button onClick={() => setActiveTab('KANBAN')} className={`ui-tab-button ${activeTab === 'KANBAN' ? 'active' : ''}`}>
           <UiIcon name="clipboard" /> Tablero de Tickets
         </button>
@@ -1642,10 +1653,11 @@ export function SoporteTicketsDashboard({
           </div>
 
           {/* Tablero Kanban */}
-          <div className="kanban-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+          <div className="kanban-container soporte-tablero" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
             {renderKanbanColumn('Pendientes', 'Pendiente', pendientes, '#EF4444')}
             {renderKanbanColumn('En Proceso', 'En Proceso', enProceso, '#F59E0B')}
           </div>
+          <PaginacionSoporte control={paginaTablero} nombre="tickets del tablero" />
         </>
       )}
 
@@ -1658,7 +1670,7 @@ export function SoporteTicketsDashboard({
           </div>
 
           <div className="table-container" style={{ backgroundColor: 'var(--card-bg)', borderRadius: '0.75rem', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
-            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="data-table soporte-tabla-adaptable" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
                 <tr>
                   <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600', color: '#4B5563', fontSize: '0.85rem' }}>TKT</th>
@@ -1673,7 +1685,7 @@ export function SoporteTicketsDashboard({
                 {getFilteredList(resueltos).length === 0 ? (
                   <tr><td colSpan="6" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>No hay tickets resueltos.</td></tr>
                 ) : (
-                  getFilteredList(resueltos).map(ticket => (
+                  paginaHistorial.registros.map(ticket => (
                     <tr
                       key={ticket.id}
                       onClick={() => setSelectedTicket(ticket)}
@@ -1689,18 +1701,18 @@ export function SoporteTicketsDashboard({
                         event.currentTarget.style.backgroundColor = 'transparent';
                       }}
                     >
-                      <td style={{ padding: '1rem', fontWeight: 'bold', color: '#101b33' }}>#{ticket.id}</td>
-                      <td style={{ padding: '1rem', color: '#4B5563', fontSize: '0.9rem' }}>{formatDate(ticket.fecha_creacion)}</td>
-                      <td style={{ padding: '1rem' }}><span className="badge" style={{ backgroundColor: '#eef3ff', color: '#2458e8', padding: '0.2rem 0.5rem', borderRadius: '0.25rem', fontWeight: 'bold', fontSize: '0.75rem' }}>{formatearPlaca(ticket.placa) || ('Sin placa · ' + ticket.operacion)}</span></td>
-                      <td style={{ padding: '1rem' }}>
+                      <td data-label="TKT" style={{ padding: '1rem', fontWeight: 'bold', color: '#101b33' }}>#{ticket.id}</td>
+                      <td data-label="Fecha" style={{ padding: '1rem', color: '#4B5563', fontSize: '0.9rem' }}>{formatDate(ticket.fecha_creacion)}</td>
+                      <td data-label="Placa" style={{ padding: '1rem' }}><span className="badge" style={{ backgroundColor: '#eef3ff', color: '#2458e8', padding: '0.2rem 0.5rem', borderRadius: '0.25rem', fontWeight: 'bold', fontSize: '0.75rem' }}>{formatearPlaca(ticket.placa) || ('Sin placa · ' + ticket.operacion)}</span></td>
+                      <td data-label="Técnico / Tipo" style={{ padding: '1rem' }}>
                         <div style={{ fontWeight: '600', color: '#101b33', fontSize: '0.9rem' }}>{ticket.tipo_solicitud}</div>
                         <div className="ui-inline-detail"><UiIcon name="user" size={13} /> {ticket.nombre_completo || 'S/N'}</div>
                       </td>
-                      <td style={{ padding: '1rem', maxWidth: '300px' }}>
+                      <td data-label="Problema / Solución" style={{ padding: '1rem', maxWidth: '300px' }}>
                         <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={ticket.descripcion}><strong>Prob:</strong> {ticket.descripcion}</div>
                         {ticket.resolucion_desc && <div style={{ fontSize: '0.85rem', color: '#0e9f6e', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={ticket.resolucion_desc}><strong>Sol:</strong> {ticket.resolucion_desc}</div>}
                       </td>
-                      <td style={{ padding: '1rem', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}>
+                      <td data-label="Acciones" style={{ padding: '1rem', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}>
                         {(esGerencia || getClosingEvidenceUrls(ticket).length > 0) && (
                           <button
                             type="button"
@@ -1730,6 +1742,7 @@ export function SoporteTicketsDashboard({
               </tbody>
             </table>
           </div>
+          <PaginacionSoporte control={paginaHistorial} nombre="historial de tickets" />
         </div>
       )}
       {activeTab === 'VIDEOS' && (
@@ -2145,4 +2158,3 @@ export function SoporteTicketsDashboard({
     </div>
   );
 }
-

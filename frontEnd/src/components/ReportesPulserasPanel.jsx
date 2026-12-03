@@ -1,3 +1,4 @@
+import { PaginacionSoporte, usePaginacionSoporte } from './reportesSoporte/PaginacionSoporte';
 import { FiltrosSoporte, useFiltrosSoporte } from './reportesSoporte/FiltrosSoporte';
 import {
   useCallback,
@@ -77,6 +78,7 @@ export function ReportesPulserasPanel({
 
   const filtros = useFiltrosSoporte('pulseras', reportes);
   const filtrados = filtros.filtrar(reportes);
+  const paginacion = usePaginacionSoporte(filtrados, JSON.stringify(filtros.filtros));
 
   const [updatingId, setUpdatingId] =
     useState(null);
@@ -237,7 +239,7 @@ export function ReportesPulserasPanel({
           borderRadius: '1rem',
           backgroundColor: 'var(--card-bg)'
         }}>
-          <table style={{
+          <table className="soporte-tabla-adaptable" style={{
             width: '100%',
             minWidth: '1100px',
             borderCollapse: 'collapse'
@@ -282,7 +284,7 @@ export function ReportesPulserasPanel({
             </thead>
 
             <tbody>
-              {filtrados.map(reporte => {
+              {paginacion.registros.map(reporte => {
                 const colorEstado =
                   COLORES_ESTADO[
                   reporte.estado
@@ -298,7 +300,7 @@ export function ReportesPulserasPanel({
                         '1px solid var(--border-color)'
                     }}
                   >
-                    <td style={{
+                    <td data-label="Reporte" style={{
                       padding: '0.85rem',
                       fontWeight: '700'
                     }}>
@@ -307,19 +309,19 @@ export function ReportesPulserasPanel({
                         .padStart(4, '0')}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Solicitante" style={{ padding: '0.85rem' }}>
                       {reporte.nombre_solicitante || '—'}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Receptor" style={{ padding: '0.85rem' }}>
                       {reporte.nombre_receptor || '—'}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Operación" style={{ padding: '0.85rem' }}>
                       {reporte.operacion || '—'}
                     </td>
 
-                    <td style={{
+                    <td data-label="Llegada de personal" style={{
                       padding: '0.85rem',
                       whiteSpace: 'nowrap'
                     }}>
@@ -340,14 +342,14 @@ export function ReportesPulserasPanel({
                       </div>
                     </td>
 
-                    <td style={{
+                    <td data-label="Motivo" style={{
                       padding: '0.85rem',
                       maxWidth: '250px'
                     }}>
                       {reporte.motivo_renovacion}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Evidencia" style={{ padding: '0.85rem' }}>
                       {reporte.evidencia_url ? (
                         <button
                           type="button"
@@ -367,7 +369,7 @@ export function ReportesPulserasPanel({
                       )}
                     </td>
 
-                    <td style={{
+                    <td data-label="Ingreso" style={{
                       padding: '0.85rem',
                       whiteSpace: 'nowrap'
                     }}>
@@ -376,7 +378,7 @@ export function ReportesPulserasPanel({
                       )}
                     </td>
 
-                    <td style={{ padding: '0.85rem' }}>
+                    <td data-label="Estado" style={{ padding: '0.85rem' }}>
                       {canManage ? (
                         <select
                           value={
@@ -424,7 +426,7 @@ export function ReportesPulserasPanel({
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: '0.85rem', minWidth: '180px', maxWidth: '300px', overflowWrap: 'anywhere' }}>
+                    <td data-label="Cierre" style={{ padding: '0.85rem', minWidth: '180px', maxWidth: '300px', overflowWrap: 'anywhere' }}>
                       {reporte.aplica_cambio === true ? (
                         <div>
                           <span>
@@ -451,7 +453,7 @@ export function ReportesPulserasPanel({
                       ) : reporte.estado === 'Resuelto' ? 'Cierre anterior' : '—'}
                     </td>
                     {isAdmin && (
-                      <td style={{ padding: '0.85rem' }}>
+                      <td data-label="Acciones" style={{ padding: '0.85rem' }}>
                         <button
                           type="button"
                           className="ui-button ui-button-danger"
@@ -470,6 +472,7 @@ export function ReportesPulserasPanel({
           </table>
         </div>
       )}
+      <PaginacionSoporte control={paginacion} nombre="reportes" />
       {reportePorCerrar && <CerrarReportePulseraModal
         key={reportePorCerrar.id}
         reporte={reportePorCerrar}

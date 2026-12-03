@@ -6,3 +6,4 @@
 .soporte-filtros-acciones { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
 .soporte-filtros p[role=alert] { color:#bd3333; margin:0; font-size:.85rem; }
 @media(max-width:600px){ .soporte-filtros-grilla {grid-template-columns:repeat(2,minmax(0,1fr));} .soporte-filtros-grilla label:first-child {grid-column:1/-1;} .soporte-filtros-acciones button {flex:1 1 130px;} }
+@media(max-width:360px){ .soporte-filtros-grilla { grid-template-columns:minmax(0,1fr); } .soporte-filtros-grilla label:first-child {grid-column:auto;} }
