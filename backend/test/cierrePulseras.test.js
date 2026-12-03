@@ -54,6 +54,17 @@ if (!process.env.PGLITE_TEST_MODULE) {
   test('La migración es repetible y conserva los cierres históricos', async () => {
     await db.exec(migracion); await db.exec(migracion);
     assert.equal((await fila(1)).estado, 'Resuelto'); assert.equal((await fila(1)).aplica_cambio, null);
+    const migracionTipos = await readFile(new URL('../migrations/20261026_033_tipo_equipo_cambio.sql', import.meta.url), 'utf8');
+    await db.exec(migracionTipos); await db.exec(migracionTipos);
+  });
+  test('El cierre acepta la correa y los demás equipos contemplados en la migración', async () => {
+    for (const equipo_tipo of ['PULSERA', 'LAPTOP', 'CARGADOR', 'MOUSE', 'CORREA DE PULSERA', 'MONITOR', 'TABLET', 'MOUSE INALAMBRICO']) {
+      const id = await nueva();
+      const entrega = await reemplazar(id, { equipo_tipo });
+      assert.equal(entrega.equipo_tipo, equipo_tipo);
+      assert.equal((await fila(id)).entrega_ti_id, entrega.id);
+      await db.query('UPDATE entregas_ti SET observaciones=$1 WHERE id=$2', ['Prueba de edición', entrega.id]);
+    }
   });
   test('El cambio crea una entrega para el receptor y resuelve el reporte en la misma transacción', async () => {
     const id = await nueva(); const auditAntes = auditorias.length;
@@ -78,7 +89,7 @@ if (!process.env.PGLITE_TEST_MODULE) {
   });
   test('Receptor, operación, equipo, tipo y fecha inválidos no generan entregas', async () => {
     const id = await nueva(), antes = await cantidad();
-    for (const [cambio, status] of [[{ dni: '00000002' }, 409], [{ cliente_operacion_id: 18 }, 409], [{ equipo_tipo: 'LAPTOP' }, 400], [{ tipo_movimiento: 'Devolución' }, 400], [{ fecha: '2026-02-30' }, 400], [{ fecha: '' }, 400]]) {
+    for (const [cambio, status] of [[{ dni: '00000002' }, 409], [{ cliente_operacion_id: 18 }, 409], [{ equipo_tipo: 'EQUIPO NO PERMITIDO' }, 400], [{ tipo_movimiento: 'Devolución' }, 400], [{ fecha: '2026-02-30' }, 400], [{ fecha: '' }, 400]]) {
       await assert.rejects(reemplazar(id, cambio), { status });
     }
     await db.query("UPDATE personal SET estado='Inactivo' WHERE id=1");
