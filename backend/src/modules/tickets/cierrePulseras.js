@@ -47,8 +47,9 @@ async function bloquearReporte(client, id) {
 export async function registrarEntregaCambioPulsera({ req, reporteId, datos }) {
   const contexto = await exigirGestion(req);
   const id = idReportePulsera(reporteId);
-  if (datos.tipo_movimiento !== 'Entrega' || String(datos.equipo_tipo || '').trim().toUpperCase() !== 'PULSERA') {
-    throw fallo('El cambio requiere registrar una entrega de pulsera');
+  const tiposCambio = ['PULSERA', 'LAPTOP', 'CARGADOR', 'MOUSE', 'CORREA DE PULSERA', 'MONITOR', 'TABLET', 'MOUSE INALAMBRICO'];
+  if (datos.tipo_movimiento !== 'Entrega' || !tiposCambio.includes(String(datos.equipo_tipo || '').trim().toUpperCase())) {
+    throw fallo('El cambio requiere una entrega de un equipo permitido');
   }
   const fecha = String(datos.fecha || '');
   const fechaReal = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? new Date(`${fecha}T00:00:00Z`) : null;
