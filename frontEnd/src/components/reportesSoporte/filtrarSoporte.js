@@ -2,7 +2,7 @@ const normal = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 const valoresTexto = (tipo, r) => tipo==='tickets'
   ? [r.id,`TKT-${r.id}`,r.placa,r.nombre_completo,r.dni,r.descripcion,r.resolucion_desc,r.implemento,r.cliente,r.operacion]
   : tipo==='pulseras' ? [r.id,`PUL-${r.id}`,r.nombre_solicitante,r.nombre_receptor,r.receptor_dni,r.motivo_renovacion,r.motivo_sin_cambio,r.operacion]
-    : [r.id,`DVD-${r.id}`,r.nombre_solicitante,r.placas?.join(' '),r.motivo,r.observaciones_atencion,r.operacion];
+    : [r.id,`DVD-${r.id}`,r.nombre_solicitante,r.placas?.join(' '),r.motivo,r.observaciones_atencion,r.motivo_rechazo,r.operacion];
 function fechaLocal(v) {
   if (!v) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v);

@@ -1,3 +1,4 @@
+import { CodigoQRUnidad } from './CodigoQRUnidad';
 import { formatearPlaca } from '../utils/formatos';
 import React, { useState, useEffect } from 'react';
 import { BASE_API_URL } from '../services/api';
@@ -261,6 +262,11 @@ export function PublicPortal({ onAdminClick, openSupportOnLoad = false }) {
 
       {/* ÁREA PRINCIPAL SIMPLIFICADA */}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', zIndex: 10 }}>
+        {loading && <p role="status" style={{ color: 'white' }}>Consultando información de la unidad…</p>}
+        {error && <div role="alert" style={{ color: '#fff', background: '#a52626', borderRadius: '0.75rem', padding: '1rem', marginBottom: '1rem', textAlign: 'center' }}>
+          <p style={{ margin: '0 0 0.75rem' }}>{error}</p>
+          <button type="button" className="ui-button ui-button-secondary" onClick={() => consultarPlaca(new URLSearchParams(window.location.search).get('placa'), false)}>Reintentar consulta</button>
+        </div>}
         <h2 style={{ fontSize: '3rem', fontWeight: '700', color: 'white', margin: '0 0 1rem 0', textAlign: 'center', textShadow: '0 2px 10px rgba(0,0,0,0.35)', letterSpacing: '-0.02em' }}>ERPHSE</h2>
         <p style={{ color: '#cbd5e1', fontSize: '1.2rem', marginBottom: '2rem', textAlign: 'center', maxWidth: '600px', lineHeight: '1.6' }}>
           Sistema de Control de Flotas y Gestión HSE-TI. <br /> Por favor inicie sesión para acceder al sistema interno.
@@ -309,19 +315,7 @@ export function PublicPortal({ onAdminClick, openSupportOnLoad = false }) {
                   <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Último mantenimiento</p>
                   <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>{result.fecha} {result.hora}</p>
                 </div>
-                {/* QR Mockup */}
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`${window.location.origin}/?placa=${encodeURIComponent(result.placa)}`)}&color=0f172a&bgcolor=ffffff`}
-                  alt={`QR de la unidad ${result.placa}`}
-                  title={`Abrir ficha de ${formatearPlaca(result.placa)}`}
-                  style={{
-                    borderRadius: '0.5rem',
-                    border: '2px solid #e2e8f0',
-                    padding: '2px',
-                    width: '80px',
-                    height: '80px'
-                  }}
-                />
+                <CodigoQRUnidad placa={result.placa} />
               </div>
 
               {/* Componentes */}

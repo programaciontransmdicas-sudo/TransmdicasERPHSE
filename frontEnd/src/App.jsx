@@ -5,7 +5,7 @@ import { EntregasTIDashboard } from "./components/EntregasTIDashboard";
 import { MantenimientoOficina } from './components/MantenimientoOficina';
 import { MantenimientoTecnico } from "./components/MantenimientoTecnico";
 import { SoporteTicketsDashboard } from "./components/SoporteTicketsDashboard";
-import { PublicPortal } from "./components/PublicPortal";
+import { FichaPublicaUnidad } from "./components/FichaPublicaUnidad";
 import { Login } from "./components/Login";
 import { MaestroFlotaDashboard } from "./components/MaestroFlotaDashboard";
 import { DirectorioPersonal } from "./components/DirectorioPersonal";
@@ -202,7 +202,7 @@ function App() {
 
   useEffect(() => {
     if (user) {
-      setViewMode("admin");
+      if (!new URLSearchParams(window.location.search).get("placa")) setViewMode("admin");
       if (String(user.rol || '').trim().toLowerCase() === 'seguridad') {
         setActiveTabState('seguridad');
         setIsSeguridadOpen(true);
@@ -324,13 +324,13 @@ function App() {
     );
   }
 
-  if (!user && viewMode === "public") {
+  if (viewMode === "public") {
     return (
       <>
         <Toaster position="bottom-right" />
-        <PublicPortal
-          onAdminClick={() => setViewMode("login")}
-          openSupportOnLoad
+        <FichaPublicaUnidad
+          placa={new URLSearchParams(window.location.search).get("placa") || ""}
+          onAcceso={() => setViewMode(user ? "admin" : "login")}
         />
       </>
     );

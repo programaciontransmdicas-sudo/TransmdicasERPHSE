@@ -2,6 +2,10 @@
 const ORIGEN = `
   SELECT id, 'vehiculos'::text AS tipo, base, creado_en, actualizado_en,
     estado, placa AS referencia, conductor AS persona, dni AS documento,
+    COALESCE(transreport.fecha_movimiento(datos->>'fecha'),
+      (SELECT m.fecha FROM transreport.movimientos_vehiculos m
+       WHERE m.control_id=controles_vehiculos.id
+       ORDER BY CASE WHEN m.tipo='INGRESO' THEN 0 ELSE 1 END, m.fecha, m.id LIMIT 1)) AS fecha_movimiento,
     COALESCE(datos, '{}'::jsonb) AS datos
   FROM transreport.controles_vehiculos
   UNION ALL
@@ -10,14 +14,15 @@ const ORIGEN = `
     COALESCE(NULLIF(datos->>'placa', ''), NULLIF(datos->>'numero', ''), datos->>'tipo', '') AS referencia,
     COALESCE(datos->>'nombre', '') AS persona,
     COALESCE(datos->>'dni', datos->>'identificacion', '') AS documento,
+    transreport.fecha_movimiento(datos->>'fecha') AS fecha_movimiento,
     datos
   FROM transreport.registros
 `;
 
 const PERIODO = `
   ($1::text IS NULL OR base = $1)
-  AND ($2::date IS NULL OR creado_en >= ($2::date::timestamp AT TIME ZONE 'America/Lima'))
-  AND ($3::date IS NULL OR creado_en < (($3::date + 1)::timestamp AT TIME ZONE 'America/Lima'))
+  AND ($2::date IS NULL OR fecha_movimiento >= ($2::date::timestamp AT TIME ZONE 'America/Lima'))
+  AND ($3::date IS NULL OR fecha_movimiento < (($3::date + 1)::timestamp AT TIME ZONE 'America/Lima'))
 `;
 
 export function crearRepositorio(pool) {
@@ -51,7 +56,7 @@ export function crearRepositorio(pool) {
         ), seleccion AS (
           SELECT * FROM filtrados WHERE ($6::text = '' OR estado = $6)
         ), pagina AS (
-          SELECT id, tipo, base, creado_en, actualizado_en, estado, referencia, persona, documento
+          SELECT id, tipo, base, creado_en, actualizado_en, fecha_movimiento, estado, referencia, persona, documento
           FROM seleccion ORDER BY creado_en DESC, id DESC LIMIT $7 OFFSET $8
         )
         SELECT (SELECT count(*)::integer FROM seleccion) AS total,
@@ -85,6 +90,19 @@ export function crearRepositorio(pool) {
         ...(row.datos || {}),
         movimientos: porControl.get(row.id) || [],
       } }));
+    },
+
+    async archivosParaExportar(tipo, ids) {
+      if (!ids.length) return [];
+      return (await pool.query(`WITH origen AS (${ORIGEN})
+        SELECT a.id, a.registro_id, a.nombre, a.public_id, a.recurso, a.formato, a.mime,
+          f.vista, m.tipo AS etapa, m.fecha AS fecha_movimiento
+        FROM transreport.archivos a
+        JOIN origen r ON r.id = a.registro_id AND r.tipo = a.tipo AND r.base = a.base
+        LEFT JOIN transreport.fotos_vehiculos f ON f.id = a.id
+        LEFT JOIN transreport.movimientos_vehiculos m ON m.id = f.movimiento_id
+        WHERE a.tipo = $1 AND a.registro_id = ANY($2::uuid[])
+        ORDER BY a.registro_id, a.creado_en, a.id`, [tipo, ids])).rows;
     },
 
     async archivos(tipo, id, base) {

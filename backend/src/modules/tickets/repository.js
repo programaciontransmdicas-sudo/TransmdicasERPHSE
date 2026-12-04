@@ -482,6 +482,8 @@ export const obtenerSolicitudesDescargaVideos =
            s.observaciones_atencion,
            s.atendida_por,
            s.fecha_atencion,
+           s.motivo_rechazo, s.evidencia_rechazo_url, s.rechazado_por, s.fecha_rechazo,
+           rechazador.username AS nombre_rechazador,
            atendedor.username AS nombre_atendedor,
 
            COALESCE(
@@ -513,6 +515,7 @@ export const obtenerSolicitudesDescargaVideos =
            ON u.id = s.solicitado_por
 
          LEFT JOIN usuarios atendedor ON atendedor.id = s.atendida_por
+         LEFT JOIN usuarios rechazador ON rechazador.id = s.rechazado_por
 
          LEFT JOIN personal p
            ON p.id = u.persona_id
@@ -548,7 +551,8 @@ export const obtenerSolicitudesDescargaVideos =
            s.id,
            u.username,
            p.nombre_completo,
-           atendedor.username
+           atendedor.username,
+           rechazador.username
 
          ORDER BY
            s.fecha_ingreso DESC,

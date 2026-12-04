@@ -35,6 +35,7 @@ before(async () => {
   for (const nombre of ['001_controles_vehiculos.sql', '002_movimientos_vehiculos.sql', '003_fotos_vehiculos.sql', '004_backend_completo.sql']) {
     await db.exec(await readFile(new URL(`./fixtures/seguridad/${nombre}`, import.meta.url), 'utf8'));
   }
+  await db.exec(await readFile(new URL('../migrations/20261204_fecha_movimiento_seguridad.sql', import.meta.url), 'utf8'));
   for (const nombre of ['20261118_catalogo_entregas_ti.sql', '20261127_catalogos_configuracion.sql']) {
     await db.exec(await readFile(new URL(`../migrations/${nombre}`, import.meta.url), 'utf8'));
   }
@@ -43,6 +44,8 @@ before(async () => {
     ($2,'Espinar','BCD234','Ana Torres','12345679','Operación',true,'Salida registrada','2026-10-28 05:00:00+00')`, [uuid(1), uuid(2)]);
   await db.query(`INSERT INTO transreport.movimientos_vehiculos(id,control_id,tipo,fecha,agente,kilometraje,conductor,dni,origen,condicion,repuesto,carga)
     VALUES($1,$2,'INGRESO','2026-10-28 04:50+00','Agente',100,'José Pérez','12345678','Origen','Operativo','Presente','Sin carga')`, [uuid(200), uuid(1)]);
+  await db.query(`INSERT INTO transreport.movimientos_vehiculos(id,control_id,tipo,fecha,agente,kilometraje,conductor,dni,origen,condicion,repuesto,carga)
+    VALUES($1,$2,'INGRESO','2026-10-28 05:10+00','Agente',100,'Ana Torres','12345679','Origen','Operativo','Presente','Sin carga')`, [uuid(201), uuid(2)]);
   await db.query(`INSERT INTO transreport.fotos_vehiculos(id,movimiento_id,vista,cloudinary_public_id,formato,bytes)
     VALUES($1,$2,'Frente','privado/foto','jpg',100)`, [uuid(300), uuid(200)]);
   await db.query(`INSERT INTO transreport.archivos(id,tipo,registro_id,base,nombre,public_id,recurso,formato,mime,bytes)
@@ -114,11 +117,15 @@ sql('resumen conserva los siete controles y cuenta estados actuales', async () =
   assert.equal(r.controles.find(c => c.id === 'vehiculos').pendientes, 1);
   assert.equal(r.controles.find(c => c.id === 'rondas').anomalias, 1);
 });
-sql('filtro de fechas utiliza medianoche de Perú y fin inclusivo', async () => {
+sql('filtro usa fecha de movimiento y medianoche de Perú con fin inclusivo', async () => {
   const r = await servicio.listar('vehiculos', { desde: '2026-10-28', hasta: '2026-10-28' });
   assert.equal(r.total, 1); assert.equal(r.registros[0].id, uuid(2));
   const anterior = await servicio.listar('vehiculos', { hasta: '2026-10-27' });
   assert.equal(anterior.total, 1); assert.equal(anterior.registros[0].id, uuid(1));
+  // La fecha en la que se registró difiere de la fecha informada por el operador.
+  await db.query("UPDATE transreport.registros SET creado_en='2026-11-02T12:00:00Z' WHERE id=$1", [uuid(10)]);
+  assert.ok((await servicio.listar('personal', { desde: '2026-10-28', hasta: '2026-10-28' })).registros.some(r => r.id === uuid(10)));
+  assert.equal((await servicio.listar('personal', { desde: '2026-11-02', hasta: '2026-11-02' })).total, 0);
 });
 sql('busca vehículos históricos sin JSON, acentos y placas con guion', async () => {
   assert.equal((await servicio.listar('vehiculos', { busqueda: 'jose' })).total, 1);
@@ -156,8 +163,43 @@ sql('Excel exporta todas las páginas y conserva series y retornos', async () =>
   assert.equal(libro.getWorksheet('Series').rowCount, 3);
   assert.equal(libro.getWorksheet('Retornos').rowCount, 2);
   assert.equal(libro.getWorksheet('Series devueltas').rowCount, 2);
-  const celda = libro.getWorksheet('Registros').getRow(2).getCell(6);
+  const hoja = libro.getWorksheet('Registros');
+  const indicePersona = hoja.getRow(1).values.indexOf('Nombre / conductor');
+  const celda = hoja.getRow(2).getCell(indicePersona);
   assert.equal(typeof celda.value, 'string'); assert.ok(celda.value.startsWith('=HYPERLINK'));
+});
+sql('Excel localiza fotografías del registro y conserva datos de sus movimientos', async () => {
+  const exportacion = await servicio.exportar('vehiculos', { base: 'Peruarbo' });
+  assert.equal(exportacion.fotos.length, 1);
+  assert.equal(exportacion.fotos[0].id, uuid(300));
+  assert.equal(exportacion.fotos[0].vista, 'Frente');
+  assert.equal(exportacion.registros[0].datos.movimientos[0].repuesto, 'Presente');
+});
+sql('el controlador entrega un Excel con fotografías del registro', async () => {
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKK8Y/ST//Z', 'base64');
+  const anterior = globalThis.fetch;
+  globalThis.fetch = async () => new Response(jpeg, { status: 200 });
+  try {
+    const cloudinary = { config: () => ({ cloud_name:'prueba', api_key:'prueba', api_secret:'prueba' }), url: () => 'https://prueba.invalid/foto' };
+    const controlador = crearControladores(servicio, cloudinary);
+    const res = { set(){ return this; }, send(contenido){ this.contenido = contenido; return this; } };
+    await controlador.exportar({ params:{tipo:'vehiculos'}, query:{base:'Peruarbo'} }, res);
+    assert.ok(res.contenido);
+    const libro = new ExcelJS.Workbook(); await libro.xlsx.load(res.contenido);
+    assert.equal(libro.getWorksheet('Fotografías').getImages().length, 1);
+    assert.equal(libro.getWorksheet('Fotografías').getRow(2).getCell(4).value, 'Frente');
+  } finally { globalThis.fetch = anterior; }
+});
+test('Excel excluye firmas históricas y limita las fotografías antes de descargarlas', async () => {
+  const firma = { id: 'firma', registro_id:'registro', recurso:'image', mime:'image/png' };
+  const foto = { id: 'foto', registro_id:'registro', recurso:'image', mime:'image/jpeg' };
+  const repo = { listar: async () => ({ total:1, registros:[{id:'registro'}] }),
+    detalles: async () => [{id:'registro', datos:{ firmaIngreso:{archivo:{id:'firma'}} }}],
+    archivosParaExportar: async () => [firma, foto] };
+  const s = crearServicio(repo);
+  assert.deepEqual((await s.exportar('personal',{})).fotos.map(f => f.id), ['foto']);
+  repo.archivosParaExportar = async () => Array.from({length:151}, (_, i) => ({ ...foto, id:String(i) }));
+  await assert.rejects(() => s.exportar('personal',{}), e => e.status === 413);
 });
 sql('limita exportaciones antes de cargar sus detalles', async () => {
   let detalles = false;

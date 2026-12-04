@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fallo } from './validaciones.js';
 import { construirExcel } from './excel.js';
+import { obtenerMiniaturas } from './imagenesexcel.js';
 
 export const manejar = accion => async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -10,7 +11,7 @@ export const manejar = accion => async (req, res) => {
     } catch (error) {
       if (res.destroyed) return;
       if (res.headersSent) { res.destroy(); return; }
-      const esquema = ['42P01', '3F000', '42703', '42501'].includes(error.code);
+      const esquema = ['42P01', '3F000', '42703', '42501', '42883'].includes(error.code);
       const conexion = ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', '57P01', '08006'].includes(error.code);
       const estado = error.status || (esquema || conexion ? 503 : 500);
       if (estado >= 500) console.error('Seguridad Patrimonial:', { codigo: error.code, mensaje: error.message });
@@ -27,7 +28,9 @@ export function crearControladores(servicio, cloudinary) {
     listar: manejar(async (req, res) => res.json(await servicio.listar(req.params.tipo, req.query))),
     detalle: manejar(async (req, res) => res.json(await servicio.detalle(req.params.tipo, req.params.id))),
     exportar: manejar(async (req, res) => {
-      const contenido = await construirExcel(await servicio.exportar(req.params.tipo, req.query));
+      const reporte = await servicio.exportar(req.params.tipo, req.query);
+      const fotos = await obtenerMiniaturas(reporte.fotos, cloudinary);
+      const contenido = await construirExcel({ ...reporte, fotos });
       res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.set('Content-Disposition', `attachment; filename="seguridad-${req.params.tipo}.xlsx"`);
       res.send(Buffer.from(contenido));

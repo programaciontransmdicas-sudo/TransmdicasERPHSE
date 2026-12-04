@@ -1,6 +1,7 @@
 import { pool as poolCatalogos } from '../../config/database.js';
 import { generarExcelSoporte, seleccionarRegistrosPermitidos } from './reportes/excel.js';
 import { cerrarPulseraSinCambio } from './cierrePulseras.js';
+import { rechazarSolicitudVideo } from './rechazoVideos.js';
 import {
   uploadToCloudinary,
   deleteFromCloudinary
@@ -490,14 +491,12 @@ const ESTADOS_SOLICITUD_VIDEO = [
 
 export const cambiarEstadoSolicitudDescargaVideos =
   async (req, res) => {
-    const id =
-      Number.parseInt(
-        req.params.id,
-        10
-      );
+    const idTexto = String(req.params.id || '');
+    const id = Number(idTexto);
 
     if (
-      !Number.isInteger(id) ||
+      !/^[1-9]\d*$/.test(idTexto) ||
+      !Number.isSafeInteger(id) ||
       id <= 0
     ) {
       return res
@@ -543,8 +542,15 @@ export const cambiarEstadoSolicitudDescargaVideos =
         ? validarRespuestaSolicitudVideo(req.body)
         : { enlacesVideos: null, observacionesAtencion: null };
 
-      const solicitud =
-        await actualizarEstadoSolicitudDescargaVideos({
+      let solicitud;
+      if (estado === 'Rechazada') {
+        const rechazo = await rechazarSolicitudVideo({ id, req });
+        solicitud = rechazo.solicitud;
+        if (rechazo.evidenciaAnterior && rechazo.evidenciaAnterior !== solicitud.evidencia_rechazo_url) {
+          await deleteFromCloudinary(rechazo.evidenciaAnterior).catch(() => {});
+        }
+      } else {
+        solicitud = await actualizarEstadoSolicitudDescargaVideos({
           id,
           estado,
           ...respuesta,
@@ -554,6 +560,7 @@ export const cambiarEstadoSolicitudDescargaVideos =
           clienteOperacionIds:
             contexto.clienteOperacionIds
         });
+      }
 
       if (!solicitud) {
         return res
@@ -564,7 +571,7 @@ export const cambiarEstadoSolicitudDescargaVideos =
           });
       }
 
-      await logAction(
+      if (estado !== 'Rechazada') await logAction(
         req.user.id,
         `Cambió solicitud de descarga #${id} a ${estado}`,
         'solicitudes_descarga_videos',
@@ -578,10 +585,10 @@ export const cambiarEstadoSolicitudDescargaVideos =
         await crearNotificacionUsuario({
           usuarioId: solicitud.solicitado_por,
           tipo: 'SOLICITUD_VIDEO_ESTADO',
-          titulo: estado === 'Atendida' ? 'Videos disponibles' : 'Solicitud de video actualizada',
+          titulo: estado === 'Atendida' ? 'Videos disponibles' : estado === 'Rechazada' ? 'Solicitud de video rechazada' : 'Solicitud de video actualizada',
           mensaje: estado === 'Atendida'
             ? `La solicitud #${solicitud.id} fue atendida. Abre Solicitudes de descarga de videos para consultar los enlaces y la respuesta.`
-            : `La solicitud #${solicitud.id} cambió a "${estado}".`,
+            : estado === 'Rechazada' ? `La solicitud #${solicitud.id} fue rechazada. Consulta el motivo y la evidencia en la solicitud.` : `La solicitud #${solicitud.id} cambió a "${estado}".`,
           url: 'tickets'
         }).catch(error => {
           console.error(
@@ -604,7 +611,9 @@ export const cambiarEstadoSolicitudDescargaVideos =
       if (
         error.status === 400 ||
         error.status === 401 ||
-        error.status === 403
+        error.status === 403 ||
+        error.status === 404 ||
+        error.status === 409
       ) {
         return res
           .status(error.status)
@@ -2074,11 +2083,10 @@ const crearEliminadorReporte = (eliminar,tabla,etiqueta)=>
         console.error('Error registrando la eliminacion', error);
       });
 
-      //Solo archivos propios del reporte de pulsera.
-      const archivos = [...new Set ([
-        reporte.evidencia_url,
-        reporte.evidencia_cierre_url
-      ].filter(Boolean))];
+      // Eliminar únicamente los adjuntos que pertenecen al reporte eliminado.
+      const archivos = [...new Set((tabla === 'pulseras'
+        ? [reporte.evidencia_url, reporte.evidencia_cierre_url]
+        : tabla === 'solicitudes_descarga_videos' ? [reporte.evidencia_rechazo_url] : []).filter(Boolean))];
       await Promise.allSettled(
         archivos.map(url => deleteFromCloudinary(url))
       );

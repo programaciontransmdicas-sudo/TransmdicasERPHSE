@@ -120,6 +120,7 @@ router.patch(
     'tickets',
     'gestionar'
   ),
+  upload.single('evidencia'),
   cambiarEstadoSolicitudDescargaVideos
 );
 

@@ -74,6 +74,10 @@ const ESQUEMA_ESPERADO = {
   'creado_por'
 ],
 solicitudes_descarga_videos: [
+  'motivo_rechazo',
+  'evidencia_rechazo_url',
+  'rechazado_por',
+  'fecha_rechazo',
   'enlaces_videos',
   'observaciones_atencion',
   'atendida_por',

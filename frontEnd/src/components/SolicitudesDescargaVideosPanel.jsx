@@ -1,3 +1,4 @@
+import { RechazoSolicitudVideosModal } from './RechazoSolicitudVideosModal';
 import { PaginacionSoporte, usePaginacionSoporte } from './reportesSoporte/PaginacionSoporte';
 import { FiltrosSoporte, useFiltrosSoporte } from './reportesSoporte/FiltrosSoporte';
 import { formatearPlaca } from '../utils/formatos';
@@ -72,6 +73,7 @@ export function SolicitudesDescargaVideosPanel({
 
   const [updatingId, setUpdatingId] = useState(null);
   const [respuesta, setRespuesta] = useState(null);
+  const [rechazo, setRechazo] = useState(null);
 
   const cargarSolicitudes = useCallback(async () => {
     try {
@@ -348,6 +350,7 @@ export function SolicitudesDescargaVideosPanel({
                           onChange={event => {
                             const estado = event.target.value;
                             if (estado === 'Atendida') setRespuesta({ solicitud, soloLectura: false });
+                            else if (estado === 'Rechazada') setRechazo({ solicitud, soloLectura: false });
                             else cambiarEstado(solicitud.id, estado);
                           }}
                           style={{
@@ -379,7 +382,8 @@ export function SolicitudesDescargaVideosPanel({
                       )}
                     </td>
                     <td data-label="Respuesta" style={{ padding: '0.85rem' }}>
-                      {(solicitud.estado === 'Atendida' || solicitud.enlaces_videos?.length > 0) &&
+                      {solicitud.estado === 'Rechazada' && <button type="button" className="ui-button ui-button-secondary" onClick={() => setRechazo({ solicitud, soloLectura: true })}>Ver rechazo</button>}
+                      {solicitud.estado !== 'Rechazada' && (solicitud.estado === 'Atendida' || solicitud.enlaces_videos?.length > 0) &&
                         <button type="button" className="ui-button ui-button-secondary" onClick={() => setRespuesta({ solicitud, soloLectura: true })}>Ver respuesta</button>}
                       {canManage && solicitud.estado === 'Atendida' &&
                         <button type="button" className="ui-button ui-button-secondary" disabled={updatingId === solicitud.id}
@@ -406,6 +410,14 @@ export function SolicitudesDescargaVideosPanel({
         </div>
       )}
       <PaginacionSoporte control={paginacion} nombre="solicituds" />
+      {rechazo && <RechazoSolicitudVideosModal key={rechazo.solicitud.id + String(rechazo.soloLectura)}
+        solicitud={rechazo.solicitud} soloLectura={rechazo.soloLectura}
+        guardando={updatingId === rechazo.solicitud.id}
+        onCerrar={() => setRechazo(null)}
+        onGuardar={async datos => {
+          const ok = await cambiarEstado(rechazo.solicitud.id, 'Rechazada', datos);
+          if (ok) setRechazo(null);
+        }} />}
       {respuesta && <RespuestaSolicitudVideosModal key={respuesta.solicitud.id + String(respuesta.soloLectura)}
         solicitud={respuesta.solicitud} soloLectura={respuesta.soloLectura}
         guardando={updatingId === respuesta.solicitud.id}

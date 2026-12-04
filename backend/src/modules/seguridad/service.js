@@ -10,6 +10,19 @@ export function sanearDatos(valor) {
   return valor;
 }
 
+function etiquetasAdjuntos(datos = {}) {
+  const etiquetas = new Map();
+  const guardar = (archivo, etapa, vista = '') => {
+    if (archivo?.id) etiquetas.set(archivo.id, { etapa, vista });
+  };
+  for (const [vista, archivo] of Object.entries(datos.fotos || {})) guardar(archivo, 'Ingreso', vista);
+  for (const [vista, archivo] of Object.entries(datos.salida?.fotos || {})) guardar(archivo, 'Salida', vista);
+  for (const archivo of datos.fotosDesviacion || []) guardar(archivo, 'Desviación de ingreso');
+  for (const archivo of datos.salida?.fotosDesviacion || []) guardar(archivo, 'Desviación de salida');
+  for (const archivo of datos.evidencias || []) guardar(archivo, 'Evidencia');
+  return etiquetas;
+}
+
 export function crearServicio(repositorio) {
   return {
     async resumen(consulta) {
@@ -54,7 +67,15 @@ export function crearServicio(repositorio) {
       if (listado.total > 5000) throw fallo('La exportación admite hasta 5000 registros. Reduce el periodo o selecciona una base.', 413);
       const detalles = await repositorio.detalles(tipo, listado.registros.map(r => r.id));
       const datos = new Map(detalles.map(r => [r.id, sanearDatos(r.datos)]));
-      return { tipo, filtros, registros: listado.registros.map(r => ({ ...r, datos: datos.get(r.id) || {} })) };
+      const ids = listado.registros.map(r => r.id);
+      const adjuntos = await repositorio.archivosParaExportar(tipo, ids);
+      const firmas = new Set(detalles.map(r => r.datos?.firmaIngreso?.archivo?.id).filter(Boolean));
+      const etiquetas = new Map(detalles.flatMap(r => [...etiquetasAdjuntos(r.datos)]));
+      const fotos = adjuntos.filter(a => a.recurso === 'image' && String(a.mime || '').startsWith('image/') && !firmas.has(a.id))
+        .map(a => ({ ...a, etapa: a.etapa || etiquetas.get(a.id)?.etapa || '', vista: a.vista || etiquetas.get(a.id)?.vista || '' }));
+      const documentos = adjuntos.filter(a => a.recurso !== 'image' && !firmas.has(a.id));
+      if (fotos.length > 150) throw fallo('El Excel admite hasta 150 fotografías. Reduce el periodo o selecciona una base.', 413);
+      return { tipo, filtros, fotos, documentos, registros: listado.registros.map(r => ({ ...r, datos: datos.get(r.id) || {} })) };
     },
   };
 }

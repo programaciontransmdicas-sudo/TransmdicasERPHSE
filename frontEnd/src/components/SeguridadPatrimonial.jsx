@@ -90,8 +90,8 @@ function Listado({ tipo, api, filtros, revision, abrirDetalle, reintentar, puede
     <Mensaje estado={lectura} reintentar={reintentar}/>
     {datos && (datos.registros.length ? <>
       <TablaSeguridad nombre={meta.nombre}>
-        <table className="sp-table"><thead><tr><th>Registro en sistema <small>Hora de Perú</small></th><th>Base</th><th>{meta.referencia}</th><th>{meta.persona}</th><th>Identificación</th><th>Estado</th><th><span className="sp-sr-only">Acciones</span></th></tr></thead>
-          <tbody>{datos.registros.map(r => <tr key={r.id}><td className="sp-date-cell">{fechaPeru(r.creado_en)}<small>#{r.id.slice(0, 8).toUpperCase()}</small></td><td><span className="sp-base-label">{r.base}</span></td><td className="sp-reference">{r.referencia || '—'}</td><td>{r.persona || '—'}</td><td>{r.documento || '—'}</td><td><span className={`sp-badge sp-badge-${tonoEstado(r.estado)}`}>{r.estado || 'Registrado'}</span></td><td><button className="sp-detail-btn" onClick={() => abrirDetalle({ tipo, id: r.id })}><Icono nombre="eye" size={16}/>Ver detalle</button></td></tr>)}</tbody>
+        <table className="sp-table"><thead><tr><th>Fecha del movimiento <small>Hora de Perú</small></th><th>Base</th><th>{meta.referencia}</th><th>{meta.persona}</th><th>Identificación</th><th>Estado</th><th><span className="sp-sr-only">Acciones</span></th></tr></thead>
+          <tbody>{datos.registros.map(r => <tr key={r.id}><td className="sp-date-cell">{r.fecha_movimiento ? fechaPeru(r.fecha_movimiento) : 'Sin fecha registrada'}<small>#{r.id.slice(0, 8).toUpperCase()}</small></td><td><span className="sp-base-label">{r.base}</span></td><td className="sp-reference">{r.referencia || '—'}</td><td>{r.persona || '—'}</td><td>{r.documento || '—'}</td><td><span className={`sp-badge sp-badge-${tonoEstado(r.estado)}`}>{r.estado || 'Registrado'}</span></td><td><button className="sp-detail-btn" onClick={() => abrirDetalle({ tipo, id: r.id })}><Icono nombre="eye" size={16}/>Ver detalle</button></td></tr>)}</tbody>
         </table>
       </TablaSeguridad>
       <div className="sp-pagination"><span>Mostrando {(consulta.pagina - 1) * datos.limite + 1}–{Math.min(consulta.pagina * datos.limite, datos.total)} de {numero(datos.total)}</span><div><button className="sp-btn" disabled={consulta.pagina <= 1} onClick={() => setConsulta(c => ({ ...c, pagina: c.pagina - 1 }))}>Anterior</button><span>Página {consulta.pagina} de {paginas}</span><button className="sp-btn" disabled={consulta.pagina >= paginas} onClick={() => setConsulta(c => ({ ...c, pagina: c.pagina + 1 }))}>Siguiente</button></div></div>
@@ -123,11 +123,11 @@ export function SeguridadPatrimonial({ api = seguridadApi, puedeEditar = false, 
     {mensaje && <div className="sp-success" role="status"><Icono nombre="check" size={19}/><span>{mensaje}</span><button className="sp-icon-button" aria-label="Cerrar aviso" onClick={() => setMensaje('')}><Icono nombre="close" size={16}/></button></div>}
     <form className="sp-global-filters" onSubmit={aplicar}>
       <label><span>Base operativa</span><select value={borrador.base} onChange={e => setBorrador(b => ({ ...b, base: e.target.value }))}><option value="">Todas las bases</option>{BASES.map(base => <option key={base}>{base}</option>)}</select></label>
-      <label><span>Registro desde</span><input type="date" value={borrador.desde} max={borrador.hasta || undefined} onChange={e => setBorrador(b => ({ ...b, desde: e.target.value }))}/></label>
-      <label><span>Registro hasta</span><input type="date" value={borrador.hasta} min={borrador.desde || undefined} onChange={e => setBorrador(b => ({ ...b, hasta: e.target.value }))}/></label>
+      <label><span>Movimiento desde</span><input type="date" value={borrador.desde} max={borrador.hasta || undefined} onChange={e => setBorrador(b => ({ ...b, desde: e.target.value }))}/></label>
+      <label><span>Movimiento hasta</span><input type="date" value={borrador.hasta} min={borrador.desde || undefined} onChange={e => setBorrador(b => ({ ...b, hasta: e.target.value }))}/></label>
       <button className="sp-btn sp-btn-primary" type="submit">Aplicar filtros</button>
       {(borrador.base || borrador.desde || borrador.hasta || filtros.base || filtros.desde || filtros.hasta) && <button className="sp-text-btn" type="button" onClick={() => { setBorrador(FILTROS_INICIALES); setFiltros(FILTROS_INICIALES); setErrorFiltro(''); }}>Limpiar</button>}
-      <div className="sp-filter-caption"><Icono nombre="calendar" size={14}/><span>Fechas de registro en el sistema · Hora de Perú</span></div>
+      <div className="sp-filter-caption"><Icono nombre="calendar" size={14}/><span>Fechas del movimiento · Hora de Perú</span></div>
     </form>
     {errorFiltro && <p className="sp-error" role="alert">{errorFiltro}</p>}
     <div className="sp-filter-status"><span className="sp-status-dot"/>{filtros.base || 'Todas las bases'}<span className="sp-separator">/</span>{filtros.desde || filtros.hasta ? `${filtros.desde || 'Inicio'} → ${filtros.hasta || 'Hoy'}` : 'Todos los registros'}<span className="sp-status-right">Información compartida con TransReport</span></div>

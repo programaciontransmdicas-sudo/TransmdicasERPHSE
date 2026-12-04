@@ -1,3 +1,4 @@
+import { CodigoQRUnidad } from './CodigoQRUnidad';
 import { quincenaActual, estadoEnQuincena } from '../utils/indicadoresQuincena';
 import { formatearPlaca } from '../utils/formatos';
 // DASHBOARD COLORES V2 - 04/09/2026
@@ -468,6 +469,35 @@ export function ResumenDashboard() {
         .power-card:hover { 
           border-color: color-mix(in srgb, var(--accent-color) 25%, var(--border-color));
         }
+        .unidad-ficha-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(11,21,38,.6); backdrop-filter:blur(4px); }
+        .unidad-ficha { width:min(100%,560px); max-height:calc(100dvh - 2rem); overflow:auto; border:1px solid var(--border-color); border-radius:16px; background:var(--card-bg); box-shadow:0 24px 65px rgba(16,27,51,.25); color:var(--text-primary); }
+        .unidad-ficha-cabecera { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; padding:1.35rem 1.5rem; border-bottom:1px solid var(--border-color); }
+        .unidad-ficha-eyebrow, .unidad-ficha-etiqueta { color:var(--text-secondary); font-size:.67rem; font-weight:700; letter-spacing:.08em; }
+        .unidad-ficha-cabecera h3 { margin:.35rem 0 .25rem; font-size:1.2rem; letter-spacing:-.02em; }
+        .unidad-ficha-cabecera p, .unidad-ficha-seccion > p { margin:0; color:var(--text-secondary); font-size:.82rem; line-height:1.45; }
+        .unidad-ficha-cerrar { flex:none; width:36px; height:36px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-secondary); font-size:1.4rem; line-height:1; cursor:pointer; }
+        .unidad-ficha-cerrar:focus-visible { outline:3px solid var(--focus-ring); }
+        .unidad-ficha-cuerpo { padding:1.4rem 1.5rem 1.5rem; }
+        .unidad-ficha-principal { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+        .unidad-ficha-principal > div:first-child { display:grid; justify-items:start; gap:.4rem; }
+        .unidad-ficha-placa { font-size:1.8rem; line-height:1.1; letter-spacing:.04em; margin:.1rem 0 .6rem; }
+        .unidad-ficha-estado { padding:.4rem .65rem; border-radius:8px; font-size:.75rem; }
+        .unidad-ficha .es-vigente { color:var(--green-text); } .unidad-ficha-estado.es-vigente { background:var(--green-bg); }
+        .unidad-ficha .es-vencida { color:var(--red-text); } .unidad-ficha-estado.es-vencida { background:var(--red-bg); }
+        .unidad-ficha .es-aviso { color:var(--yellow-text); } .unidad-ficha-estado.es-aviso { background:var(--yellow-bg); }
+        .unidad-ficha .es-neutro { color:var(--text-secondary); } .unidad-ficha-estado.es-neutro { background:var(--bg-secondary); }
+        .unidad-ficha-qr { flex:none; display:grid; justify-items:center; gap:.3rem; color:var(--text-secondary); font-size:.65rem; }
+        .unidad-ficha-fecha { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-top:1.25rem; padding:.85rem 1rem; background:var(--bg-secondary); border-radius:10px; font-size:.82rem; }
+        .unidad-ficha-fecha span { color:var(--text-secondary); }
+        .unidad-ficha-seccion { margin-top:1.2rem; padding-top:1rem; border-top:1px solid var(--border-color); }
+        .unidad-ficha-seccion h4 { margin:0 0 .35rem; font-size:.92rem; }
+        .unidad-ficha-equipos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-top:.75rem; }
+        .unidad-ficha-equipo { display:grid; gap:.45rem; min-width:0; padding:.75rem; border:1px solid var(--border-color); border-radius:10px; }
+        .unidad-ficha-equipo span { color:var(--text-secondary); font-size:.75rem; } .unidad-ficha-equipo strong { font-size:.73rem; overflow-wrap:anywhere; }
+        .unidad-ficha-historial > div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.65rem 0; border-bottom:1px solid var(--border-color); font-size:.8rem; }
+        .unidad-ficha-incidente { display:grid; gap:.35rem; margin-top:1rem; padding:.8rem; border-radius:10px; background:var(--yellow-bg); color:var(--yellow-text); font-size:.8rem; }
+        .unidad-ficha-nota { margin:1.2rem 0 0; color:var(--text-secondary); font-size:.75rem; line-height:1.4; }
+        @media(max-width:480px) { .unidad-ficha-cabecera, .unidad-ficha-cuerpo { padding:1rem; } .unidad-ficha-placa { font-size:1.5rem; } .unidad-ficha-equipos { grid-template-columns:1fr; } .unidad-ficha-equipo { display:flex; align-items:center; justify-content:space-between; } }
         .print-only { display: none; }
         @media print {
           .print-only { display: block !important; margin-bottom: 1rem; color: #333; font-size: 16pt; font-weight: bold; border-bottom: 1px solid #ddd; padding-bottom: 0.5rem; }
@@ -1549,430 +1579,28 @@ export function ResumenDashboard() {
         </div>
       </div>
 
-      {/* MODAL RESULTADO BUSQUEDA (CARNET DIGITAL) */}
+      {/* Ficha de consulta de la unidad */}
       {showResultModal && result && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(11,21,38,0.85)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "1rem",
-          }}
-        >
-          <div
-            id="carnet-digital"
-            style={{
-              backgroundColor: "var(--card-bg)",
-              width: "100%",
-              maxWidth: "500px",
-              borderRadius: "1.5rem",
-              boxShadow: "0 20px 50px -14px rgba(16,27,51,0.35)",
-              overflow: "hidden",
-              border: "1px solid var(--border-color)",
-              position: "relative",
-            }}
-          >
-            <button
-              className="no-print"
-              onClick={() => setShowResultModal(false)}
-              style={{
-                position: "absolute",
-                top: "1rem",
-                right: "1rem",
-                background: "rgba(16,27,51,0.35)",
-                color: "white",
-                border: "none",
-                borderRadius: "50%",
-                width: "32px",
-                height: "32px",
-                cursor: "pointer",
-                zIndex: 10,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              X
-            </button>
-
-            <div
-              style={{
-                backgroundColor:
-                  result.estado_general === "AL DÍA" ? "#0e9f6e" : "#dc3b2a",
-                color: "white",
-                padding: "2rem 1.5rem 1.5rem 1.5rem",
-                textAlign: "center",
-                position: "relative",
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  top: "1rem",
-                  left: "1rem",
-                  fontSize: "0.7rem",
-                  opacity: 0.8,
-                  letterSpacing: "2px",
-                  fontFamily: "monospace",
-                }}
-              >
-                ERPHSE
+        <div className="unidad-ficha-overlay" onClick={() => setShowResultModal(false)}>
+          <section className="unidad-ficha" id="carnet-digital" role="dialog" aria-modal="true" aria-labelledby="unidad-ficha-titulo" onClick={e => e.stopPropagation()}>
+            <header className="unidad-ficha-cabecera">
+              <div><span className="unidad-ficha-eyebrow">CONSULTA DE UNIDAD</span><h3 id="unidad-ficha-titulo">Ficha de mantenimiento</h3><p>Información del programa de mantenimiento TI</p></div>
+              <button type="button" className="unidad-ficha-cerrar" aria-label="Cerrar ficha" onClick={() => setShowResultModal(false)}>×</button>
+            </header>
+            <div className="unidad-ficha-cuerpo">
+              <div className="unidad-ficha-principal">
+                <div><span className="unidad-ficha-etiqueta">PLACA DE LA UNIDAD</span><strong className="unidad-ficha-placa">{formatearPlaca(result.placa)}</strong><span className="unidad-ficha-etiqueta">ESTADO DEL PROGRAMA</span><strong className={`unidad-ficha-estado ${result.estado_general === 'AL DÍA' ? 'es-vigente' : result.estado_general === 'VENCIDA' ? 'es-vencida' : result.estado_general === 'POR VENCER' ? 'es-aviso' : 'es-neutro'}`}>{result.estado_general || 'SIN INFORMACIÓN'}</strong></div>
+                <div className="unidad-ficha-qr"><CodigoQRUnidad placa={result.placa}/><span>Escanea para consultar</span></div>
               </div>
-              <h3
-                style={{
-                  fontSize: "2.5rem",
-                  margin: 0,
-                  fontWeight: "900",
-                  letterSpacing: "2px",
-                  textShadow: "0 2px 5px rgba(0,0,0,0.3)",
-                }}
-              >
-                {formatearPlaca(result.placa)}
-              </h3>
-              <p
-                style={{
-                  margin: "0.5rem 0 0 0",
-                  fontSize: "1.25rem",
-                  fontWeight: "800",
-                  textTransform: "uppercase",
-                  background: "rgba(16,27,51,0.35)",
-                  display: "inline-block",
-                  padding: "0.2rem 1rem",
-                  borderRadius: "2rem",
-                }}
-              >
-                PROGRAMA: {result.estado_general}
-              </p>
+              <div className="unidad-ficha-fecha"><span>Último mantenimiento registrado</span><strong>{result.fecha || 'Sin registro'}{result.hora ? ` · ${result.hora}` : ''}</strong></div>
+              <section className="unidad-ficha-seccion"><h4>Estado de equipos</h4><p>Resultados del último mantenimiento registrado.</p>
+                <div className="unidad-ficha-equipos">{[['Cámaras', result.camaras], ['Radio', result.radio], ['Tablet', result.tablet]].map(([nombre, estado]) => <div className="unidad-ficha-equipo" key={nombre}><span>{nombre}</span><strong className={estado === 'COMPLETADO' ? 'es-vigente' : ['NO_APLICA', 'Sin registro', null, undefined].includes(estado) ? 'es-neutro' : 'es-aviso'}>{estado || 'Sin registro'}</strong></div>)}</div>
+              </section>
+              {result.incidente_pendiente && result.incidente_pendiente.estado !== 'Resuelto' && <section className="unidad-ficha-incidente"><strong>Ticket de soporte activo</strong><span>{result.incidente_pendiente.tipo_solicitud} · {result.incidente_pendiente.estado}</span></section>}
+              <section className="unidad-ficha-seccion"><h4>Historial reciente</h4>{result.timeline?.length ? <div className="unidad-ficha-historial">{result.timeline.map((item, i) => <div key={`${item.fecha}-${i}`}><span>{item.fecha}{item.hora ? ` · ${item.hora}` : ''}</span><strong className={item.estado === 'EJECUTADO' ? 'es-vigente' : 'es-aviso'}>{String(item.estado || 'Sin registro').replaceAll('_', ' ')}</strong></div>)}</div> : <p>No hay mantenimientos registrados para mostrar.</p>}</section>
+              <p className="unidad-ficha-nota">Las fotografías de mantenimiento están disponibles en el detalle de la OT.</p>
             </div>
-
-            <div style={{ padding: "1.5rem" }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "1.5rem",
-                }}
-              >
-                <div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: "0.8rem",
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    Último mantenimiento
-                  </p>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: "1.1rem",
-                      fontWeight: "bold",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {result.fecha} {result.hora}
-                  </p>
-                </div>
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`${window.location.origin}/?placa=${encodeURIComponent(result.placa)}`)}&color=0f172a&bgcolor=ffffff`}
-                  alt={`QR de la unidad ${result.placa}`}
-                  title={`Abrir ficha de ${formatearPlaca(result.placa)}`}
-                  style={{
-                    borderRadius: "0.5rem",
-                    border: "2px solid #e2e8f0",
-                    padding: "2px",
-                    width: "80px",
-                    height: "80px",
-                  }}
-                />
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: "0.5rem",
-                  marginBottom: "1.5rem",
-                }}
-              >
-                <div
-                  style={{
-                    textAlign: "center",
-                    padding: "0.75rem 0.25rem",
-                    backgroundColor: "var(--bg-color)",
-                    borderRadius: "0.75rem",
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: "0 0 0.25rem 0",
-                      fontWeight: "bold",
-                      color: "var(--text-secondary)",
-                      fontSize: "0.75rem",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Cámaras
-                  </p>
-                  <span
-                    style={{
-                      color:
-                        result.camaras === "COMPLETADO" ? "#0e9f6e"
-                          : ["NO_APLICA", "Sin registro"].includes(result.camaras) ? "#64748b" : "#a8650a",
-                      fontWeight: "bold",
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {result.camaras}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    textAlign: "center",
-                    padding: "0.75rem 0.25rem",
-                    backgroundColor: "var(--bg-color)",
-                    borderRadius: "0.75rem",
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: "0 0 0.25rem 0",
-                      fontWeight: "bold",
-                      color: "var(--text-secondary)",
-                      fontSize: "0.75rem",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Radio
-                  </p>
-                  <span
-                    style={{
-                      color:
-                        result.radio === "COMPLETADO" ? "#0e9f6e"
-                          : ["NO_APLICA", "Sin registro"].includes(result.radio) ? "#64748b" : "#a8650a",
-                      fontWeight: "bold",
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {result.radio}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    textAlign: "center",
-                    padding: "0.75rem 0.25rem",
-                    backgroundColor: "var(--bg-color)",
-                    borderRadius: "0.75rem",
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: "0 0 0.25rem 0",
-                      fontWeight: "bold",
-                      color: "var(--text-secondary)",
-                      fontSize: "0.75rem",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Tablet
-                  </p>
-                  <span
-                    style={{
-                      color:
-                        result.tablet === "COMPLETADO" ? "#0e9f6e"
-                          : ["NO_APLICA", "Sin registro"].includes(result.tablet) ? "#64748b" : "#a8650a",
-                      fontWeight: "bold",
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {result.tablet}
-                  </span>
-                </div>
-              </div>
-
-              {result.incidente_pendiente &&
-                result.incidente_pendiente.estado !== "Resuelto" && (
-                  <div
-                    style={{
-                      marginBottom: "1.5rem",
-                      backgroundColor: "#fff6e4",
-                      padding: "1rem",
-                      borderRadius: "0.75rem",
-                      border: "1px solid #f5deac",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        marginBottom: "0.5rem",
-                      }}
-                    >
-                      <span style={{ fontSize: "1.2rem" }}>⚠️</span>
-                      <h4
-                        style={{
-                          fontSize: "0.9rem",
-                          fontWeight: "bold",
-                          color: "#db8b0b",
-                          margin: 0,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Ticket de Soporte Activo
-                      </h4>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "0.25rem",
-                        fontSize: "0.85rem",
-                        color: "#a8650a",
-                      }}
-                    >
-                      <div>
-                        <strong>Estado:</strong>{" "}
-                        <span
-                          style={{
-                            backgroundColor: "#f5deac",
-                            padding: "0.1rem 0.4rem",
-                            borderRadius: "0.25rem",
-                          }}
-                        >
-                          {result.incidente_pendiente.estado}
-                        </span>
-                      </div>
-                      <div>
-                        <strong>Requerimiento:</strong>{" "}
-                        {result.incidente_pendiente.tipo_solicitud}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              {/* TIMELINE */}
-              {result.timeline && result.timeline.length > 0 && (
-                <div
-                  style={{
-                    marginBottom: "1.5rem",
-                    backgroundColor: "#f8fafc",
-                    padding: "1rem",
-                    borderRadius: "0.75rem",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <h4
-                    style={{
-                      fontSize: "0.85rem",
-                      fontWeight: "bold",
-                      color: "#475569",
-                      margin: "0 0 0.75rem 0",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Historial Reciente
-                  </h4>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.5rem",
-                    }}
-                  >
-                    {result.timeline.map((item, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "0.5rem",
-                          fontSize: "0.85rem",
-                          color: "#334155",
-                        }}
-                      >
-                        <span
-                          style={{
-                            color:
-                              item.estado === "EJECUTADO"
-                                ? "#0e9f6e"
-                                : "#dc3b2a",
-                            fontSize: "1rem",
-                          }}
-                        >
-                          {item.estado === "EJECUTADO" ? "🟢" : "🔴"}
-                        </span>
-                        <strong>{item.fecha}</strong> ({item.hora}) -{" "}
-                        {item.estado}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <p className="no-print" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                Las fotografías de mantenimiento están disponibles en el detalle de la OT.
-              </p>
-
-              {/* Botones de Acción */}
-              <div
-                className="no-print"
-                style={{ display: "flex", gap: "0.5rem" }}
-              >
-                <button
-                  onClick={() => window.print()}
-                  style={{
-                    flex: 1,
-                    backgroundColor: "#f1f5f9",
-                    color: "#475569",
-                    border: "1px solid #cbd5e1",
-                    padding: "0.75rem",
-                    borderRadius: "0.5rem",
-                    fontWeight: "bold",
-                    cursor: "pointer",
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: "0.5rem",
-                    alignItems: "center",
-                  }}
-                >
-                  <span>🖨️</span> Imprimir
-                </button>
-                <button
-                  onClick={() => setShowResultModal(false)}
-                  style={{
-                    flex: 2,
-                    backgroundColor: "#2458e8",
-                    color: "#ffffff",
-                    border: "none",
-                    padding: "0.75rem",
-                    borderRadius: "0.5rem",
-                    fontWeight: "bold",
-                    cursor: "pointer",
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: "0.5rem",
-                    alignItems: "center",
-                  }}
-                >
-                  <span>🔧</span> Solicitar Soporte
-                </button>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

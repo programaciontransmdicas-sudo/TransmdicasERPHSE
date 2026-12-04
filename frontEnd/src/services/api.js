@@ -1,8 +1,8 @@
 import { toast } from 'react-hot-toast';
 
-// Si estamos en desarrollo usa localhost, si es producción usa Render
+// En desarrollo Vite redirige las solicitudes al backend local.
 export const BASE_API_URL = import.meta.env.DEV
-  ? `http://${window.location.hostname}:8000`
+  ? ''
   : 'https://transmdicas-backend.onrender.com';
 const BASE_URL = BASE_API_URL;
 
@@ -962,15 +962,21 @@ export const api = {
 
   updateEstadoSolicitudDescargaVideos:
     async (id, estado, respuesta = {}) => {
+      let body;
+      if (estado === 'Rechazada') {
+        body = new FormData();
+        body.set('estado', estado);
+        body.set('motivo_rechazo', respuesta.motivo_rechazo || '');
+        if (respuesta.evidencia) body.set('evidencia', respuesta.evidencia);
+      } else {
+        body = JSON.stringify({ ...respuesta, estado });
+      }
       const response =
         await fetchWithAuth(
           `${BASE_API_URL}/api/incidentes/solicitudes-descarga-videos/${id}/estado`,
           {
             method: 'PATCH',
-            body: JSON.stringify({
-              ...respuesta,
-              estado
-            })
+            body
           }
         );
 
