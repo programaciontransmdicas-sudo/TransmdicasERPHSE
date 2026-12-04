@@ -2,7 +2,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fallo } from './validaciones.js';
 import { construirExcel } from './excel.js';
-import { obtenerMiniaturas } from './imagenesexcel.js';
+import { obtenerMiniaturas } from './imagenesExcel.js';
 
 export const manejar = accion => async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
