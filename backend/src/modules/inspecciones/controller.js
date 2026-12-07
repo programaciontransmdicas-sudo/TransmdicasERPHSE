@@ -23,16 +23,10 @@ import {
 } from '../../services/auditService.js';
 
 import {
-  tieneAccesoTotalFlota,
-  obtenerClienteOperacionIds
+obtenerAlcanceFlota as obtenerAlcance
 } from '../../middlewares/auth.js';
 
-const obtenerAlcance = req => ({
-  accesoTotal:
-    tieneAccesoTotalFlota(req),
-  clienteOperacionIds:
-    obtenerClienteOperacionIds(req) || []
-});
+
 
 export const listarHistorial =
   async (req, res) => {
@@ -68,7 +62,7 @@ export const registrarInspeccion =
 
     try {
       const alcance =
-        obtenerAlcance(req);
+  obtenerAlcance(req, { escritura: true });
 
       validarEvidenciasInspeccion(req.files);
 
@@ -166,7 +160,7 @@ export const borrarInspeccion =
 
     try {
       const alcance =
-        obtenerAlcance(req);
+        obtenerAlcance(req, { escritura: true })
 
       const inspeccionEliminada =
         await eliminarInspeccion({
@@ -222,7 +216,7 @@ export const editarInspeccion =
 
     try {
       const alcance =
-        obtenerAlcance(req);
+       obtenerAlcance(req, { escritura: true })
 
       const datos =
         await validarDatosInspeccion(

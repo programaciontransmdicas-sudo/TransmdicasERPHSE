@@ -1,4 +1,5 @@
 import multer from 'multer';
+import { fileTypeFromBuffer } from 'file-type';
 
 const storage = multer.memoryStorage();
 const MB = 1024 * 1024;
@@ -44,22 +45,51 @@ const filtrarArchivo = (_req, file, callback) => {
   }
 
   if (!permitido) {
-    const error = new Error(
-      'Tipo de archivo no permitido para este campo'
-    );
-
+    const error = new Error('Tipo de archivo no permitido para este campo');
     error.code = 'INVALID_FILE_TYPE';
-
     return callback(error);
   }
 
   return callback(null, true);
 };
 
-export const upload = multer({
+const verificarContenido = recibir => (req, res, next) => {
+  recibir(req, res, error => {
+    if (error) return next(error);
+
+    const porCampo = Array.isArray(req.files)
+      ? req.files
+      : Object.values(req.files || {}).flat();
+    const archivos = req.file ? [...porCampo, req.file] : porCampo;
+
+    const verificar = async () => {
+      for (const archivo of archivos) {
+        // El importador valida el contenido del Excel.
+        if (archivo.fieldname === 'file') continue;
+
+        const tipo = await fileTypeFromBuffer(archivo.buffer).catch(() => null);
+        const aceptado =
+          TIPOS_IMAGEN.has(tipo?.mime) ||
+          (archivo.fieldname === 'acta' && tipo?.mime === 'application/pdf');
+
+        if (!aceptado) {
+          throw Object.assign(
+            new Error('El contenido del archivo no está permitido.'),
+            { code: 'INVALID_FILE_TYPE' }
+          );
+        }
+
+        archivo.mimetype = tipo.mime;
+      }
+    };
+
+    verificar().then(() => next(), next);
+  });
+};
+
+const uploadBase = multer({
   storage,
   fileFilter: filtrarArchivo,
-
   limits: {
     fileSize: 10 * MB,
     files: 3,
@@ -68,10 +98,14 @@ export const upload = multer({
   }
 });
 
+export const upload = {
+  single: campo => verificarContenido(uploadBase.single(campo)),
+  fields: campos => verificarContenido(uploadBase.fields(campos))
+};
+
 const ticketEvidenceUpload = multer({
   storage,
   fileFilter: filtrarArchivo,
-
   limits: {
     fileSize: 5 * MB,
     files: 20,
@@ -81,7 +115,7 @@ const ticketEvidenceUpload = multer({
 });
 
 export const receiveTicketEvidence =
-  ticketEvidenceUpload.array('evidencias', 20);
+  verificarContenido(ticketEvidenceUpload.array('evidencias', 20));
 
 // El cierre admite varias fotos y conserva el campo singular de clientes anteriores.
 const ticketClosureEvidenceUpload = multer({
@@ -95,27 +129,15 @@ const ticketClosureEvidenceUpload = multer({
   }
 });
 
-export const receiveTicketClosureEvidence = ticketClosureEvidenceUpload.fields([
-  { name: 'evidencias', maxCount: 20 },
-  { name: 'evidencia', maxCount: 1 }
-]);
+export const receiveTicketClosureEvidence = verificarContenido(
+  ticketClosureEvidenceUpload.fields([
+    { name: 'evidencias', maxCount: 20 },
+    { name: 'evidencia', maxCount: 1 }
+  ])
+);
 
-// =====================================================================================
-// EVIDENCIA FOTOGRAFICA DE TI-PR-01 · F5.2
-// =====================================================================================
-// Instancia PROPIA, no la compartida: sus limites son mas estrictos y su lista de tipos es
-// mas corta. Reutilizar `upload` habria admitido gif, avif, heic y heif, que F5.2 no acepta,
-// y habria permitido tres archivos por peticion.
-//
-// UN SOLO ARCHIVO POR PETICION, y es una decision de diseno, no una limitacion: el tope de
-// 4 activas por apartado se comprueba con FOR UPDATE + COUNT + INSERT dentro de una
-// transaccion, y con varios archivos en el mismo cuerpo habria que decidir si se aceptan
-// los que caben y se rechazan los demas -una respuesta parcial que el cliente no sabria
-// interpretar-. De uno en uno, cada peticion tiene una respuesta inequivoca.
-//
-// ESTE FILTRO NO ES LA VALIDACION DE FORMATO. file.mimetype lo declara el cliente y es
-// falsificable: aqui solo sirve para rechazar lo evidente antes de leer el cuerpo entero.
-// La comprobacion de verdad son los MAGIC BYTES del buffer, en el service.
+// Las órdenes de trabajo admiten un archivo por petición.
+// El servicio de órdenes valida el contenido real de la fotografía.
 const TIPOS_EVIDENCIA_TI = new Set([
   'image/jpeg',
   'image/png',
@@ -126,21 +148,15 @@ export const LIMITE_EVIDENCIA_TI_BYTES = 10 * MB;
 
 const evidenciaOrdenUpload = multer({
   storage,
-
   fileFilter: (_req, file, callback) => {
     if (!TIPOS_EVIDENCIA_TI.has(file.mimetype)) {
-      const error = new Error(
-        'Solo se admiten fotografías JPEG, PNG o WEBP'
-      );
-
+      const error = new Error('Solo se admiten fotografías JPEG, PNG o WEBP');
       error.code = 'INVALID_FILE_TYPE';
-
       return callback(error);
     }
 
     return callback(null, true);
   },
-
   limits: {
     fileSize: LIMITE_EVIDENCIA_TI_BYTES,
     files: 1,
@@ -149,6 +165,5 @@ const evidenciaOrdenUpload = multer({
   }
 });
 
-// El campo se llama `imagen` en singular, justo porque es uno.
 export const receiveEvidenciaOrden =
   evidenciaOrdenUpload.single('imagen');

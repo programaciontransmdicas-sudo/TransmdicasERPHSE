@@ -237,7 +237,20 @@ export const obtenerClienteOperacionIds =
         .filter(Number.isInteger)
       : [];
   };
-
+export const obtenerAlcanceFlota = (req, { escritura = false } = {}) => {
+  const rol = String(req.user?.rol || '').trim().toLowerCase();
+  const accesoTotal = tieneAccesoTotalFlota(req) &&
+    !(escritura && rol === 'supervisor');
+    const asignaciones = req.user?.clienteOperacionIds;
+    return {
+      accesoTotal,
+      clienteOperacionIds: !accesoTotal && Array.isArray(asignaciones)
+        ? asignaciones.map(Number).filter(id =>
+          Number.isInteger(id) && id > 0
+        )
+        : []
+    };
+  };
 export const puedeAccederClienteOperacion =
   (
     req,

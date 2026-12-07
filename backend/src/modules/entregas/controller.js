@@ -3,8 +3,7 @@ import { registrarEntregaCambioPulsera, idReportePulsera } from '../tickets/cier
 import {
   hasPermiso,
   getModuloMovimiento,
-  tieneAccesoTotalFlota,
-  obtenerClienteOperacionIds
+  obtenerAlcanceFlota as obtenerAlcance
 } from '../../middlewares/auth.js';
 
 import {
@@ -42,12 +41,7 @@ import {
   logAction
 }from '../../services/auditService.js'
 
-const obtenerAlcance = req => ({
-  accesoTotal:
-    tieneAccesoTotalFlota(req),
-  clienteOperacionIds:
-    obtenerClienteOperacionIds(req) || []
-});
+
 
 const obtenerClienteOperacionId = valor => {
   const id = Number.parseInt(
@@ -290,7 +284,7 @@ export const registrarMovimiento =
       }
 
       const alcance =
-        obtenerAlcance(req);
+        obtenerAlcance(req, { escritura: true })
 
       const clienteOperacionId =
         obtenerClienteOperacionId(
@@ -490,7 +484,7 @@ export const editarMovimiento =
         );
 
       const alcance =
-        obtenerAlcance(req);
+        obtenerAlcance(req, { escritura: true })
 
       const actual =
         await obtenerMovimientoPorId({
