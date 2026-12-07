@@ -60,3 +60,7 @@ entrega de equipos TI.xlsx
 # ==========================================
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+/BI reporte.pbix
+/01_Comparar_personal_17102026.sql
+/02_Actualizar_personal_17102026.sql
