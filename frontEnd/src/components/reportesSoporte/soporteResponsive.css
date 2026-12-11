@@ -123,6 +123,9 @@
 }
 
 .soporte-pulseras-motivo-dialogo {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   box-sizing: border-box;
   width: min(36rem, calc(100% - 2rem));
   padding: 1rem;
