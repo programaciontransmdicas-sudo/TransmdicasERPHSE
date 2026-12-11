@@ -229,7 +229,7 @@ export const crearSolicitudDescargaVideos =
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message });
     }
-    const placas = detallesPlacas.map(item => item.placa);
+    const placas = [...new Set(detallesPlacas.map(item => item.placa))];
     const clienteOperacionId = Number(req.body?.cliente_operacion_id);
 
     const motivo =

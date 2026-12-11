@@ -19,7 +19,7 @@ mock.module('../src/services/cloudinaryService.js',{namedExports:{uploadToCloudi
 mock.module('../src/services/auditService.js',{namedExports:{logAction:async (...args)=>{assert.ok(args[6]?.client);if(auditarFalla)throw Error('auditoria');}}});
 mock.module('../src/modules/notificaciones/repository.js',{namedExports:{crearNotificacionUsuario:async n=>notificaciones.push(n),crearNotificacionesPorRoles:async()=>{}}});
 const { cambiarEstadoSolicitudDescargaVideos } = await import('../src/modules/tickets/controller.js');
-const { obtenerSolicitudesDescargaVideos } = await import('../src/modules/tickets/repository.js');
+const { insertarSolicitudDescargaVideos, obtenerSolicitudesDescargaVideos } = await import('../src/modules/tickets/repository.js');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR9sAAAAASUVORK5CYII=','base64');
 const foto = {buffer:png,mimetype:'image/png'};
 const respuesta = () => ({statusCode:200,status(n){this.statusCode=n;return this;},json(v){this.body=v;return this;}});
@@ -28,11 +28,16 @@ before(async()=>{
  await db.exec(`CREATE TABLE personal(id integer PRIMARY KEY,nombre_completo text);
  CREATE TABLE usuarios(id integer PRIMARY KEY,rol text,estado text,operacion text,persona_id integer,username text);
  INSERT INTO usuarios VALUES (6,'ti','activo','',NULL,'tecnico'),(7,'supervisor','activo','',NULL,'supervisor'),(9,'supervisor','activo','',NULL,'solicitante');
- CREATE TABLE solicitudes_descarga_videos(id serial PRIMARY KEY,operacion text,fecha_descarga date,hora_inicio time,hora_fin time,motivo text,estado text,fecha_ingreso timestamp,solicitado_por integer,enlaces_videos jsonb DEFAULT '[]',observaciones_atencion text,atendida_por integer,fecha_atencion timestamptz,fecha_llegada_unidad date,hora_llegada_unidad time);
- CREATE TABLE solicitud_descarga_video_placas(solicitud_id integer,placa text,fecha_descarga date,hora_inicio time,hora_fin time,fecha_llegada_unidad date,hora_llegada_unidad time);
+ CREATE TABLE solicitudes_descarga_videos(id serial PRIMARY KEY,cliente_operacion_id integer,operacion text,fecha_descarga date,hora_inicio time,hora_fin time,motivo text,estado text,fecha_ingreso timestamp,solicitado_por integer,enlaces_videos jsonb DEFAULT '[]',observaciones_atencion text,atendida_por integer,fecha_atencion timestamptz,fecha_llegada_unidad date,hora_llegada_unidad time);
+ CREATE TABLE solicitud_descarga_video_placas(solicitud_id bigint REFERENCES solicitudes_descarga_videos(id) ON DELETE CASCADE,placa varchar(20),fecha_descarga date NOT NULL,hora_inicio time NOT NULL,hora_fin time NOT NULL,fecha_llegada_unidad date,hora_llegada_unidad time,PRIMARY KEY (solicitud_id, placa));
  CREATE TABLE vehiculos(placa text,cliente_operacion_id integer);
- INSERT INTO solicitudes_descarga_videos(id,operacion,motivo,estado,solicitado_por) VALUES(1,'Base','Solicitud','Pendiente',9),(2,'Base','Histórico','Rechazada',9),(3,'Base','Solicitud','Pendiente',9),(4,'Base','Solicitud','Pendiente',9);`);
+ INSERT INTO solicitudes_descarga_videos(id,operacion,motivo,estado,solicitado_por) VALUES(1,'Base','Solicitud','Pendiente',9),(2,'Base','Histórico','Rechazada',9),(3,'Base','Solicitud','Pendiente',9),(4,'Base','Solicitud','Pendiente',9);
+ INSERT INTO solicitud_descarga_video_placas VALUES (2,'ABC123','2026-10-25','08:00','09:00',NULL,NULL);
+ SELECT setval('solicitudes_descarga_videos_id_seq', 4);`);
  const migracion=await readFile(new URL('../migrations/20261204_rechazo_solicitud_videos.sql',import.meta.url),'utf8'); await db.exec(migracion); await db.exec(migracion);
+ const horarios = await readFile(new URL('../migrations/20261211_horarios_solicitud_videos.sql', import.meta.url), 'utf8');
+ await db.exec(horarios);
+ await db.exec(horarios);
 });
 after(async()=>db.close());
 beforeEach(()=>{subidas=0;borradas=[];notificaciones=[];auditarFalla=false});
@@ -66,6 +71,41 @@ test('HTTP acepta la fotografía multipart y no permite rechazar enviando solo J
   assert.equal(conFoto.status,200,await conFoto.text());assert.equal((await fila(4)).motivo_rechazo,'Sin grabación');
  } finally { await new Promise(resolve=>server.close(resolve)); }
 });
+test('La migración conserva el horario histórico, permite todos los nuevos y protege los duplicados', async () => {
+  const listar = () => obtenerSolicitudesDescargaVideos({ accesoTotal: true, usuarioId: 6 });
+  const historica = (await listar()).find(item => item.id === 2);
+  assert.deepEqual(historica.detalles_placas, [{
+    placa: 'ABC123', fecha_descarga: '2026-10-25', hora_inicio: '08:00:00', hora_fin: '09:00:00',
+    fecha_llegada_unidad: null, hora_llegada_unidad: null
+  }]);
+
+  // Simula una solicitud guardada por el backend anterior después de la migración.
+  await db.exec("INSERT INTO solicitud_descarga_video_placas VALUES (4,'XYZ789','2026-11-10','10:00','11:00',NULL,NULL)");
+  const transitoria = (await listar()).find(item => item.id === 4);
+  assert.equal(transitoria.detalles_placas[0].fecha_descarga, '2026-11-10');
+
+  const primero = {
+    placa: 'ABC123', fecha_descarga: '2026-12-10', hora_inicio: '08:00', hora_fin: '09:00',
+    fecha_llegada_unidad: '2026-12-11', hora_llegada_unidad: '14:00'
+  };
+  const otro = { ...primero, fecha_descarga: '2026-12-11', hora_inicio: '10:00', hora_fin: '11:00' };
+  const nueva = await insertarSolicitudDescargaVideos({
+    clienteOperacionId: 1, operacion: 'Base', solicitadoPor: 9, motivo: 'Revisión',
+    detallesPlacas: [otro, primero]
+  });
+
+  const guardada = (await listar()).find(item => item.id === nueva.id);
+  assert.deepEqual(guardada.placas, ['ABC123']);
+  assert.deepEqual(guardada.detalles_placas.map(item => item.fecha_descarga), ['2026-12-10', '2026-12-11']);
+  assert.ok(guardada.detalles_placas.every(item => item.hora_llegada_unidad === '14:00:00'));
+  await assert.rejects(
+    db.query("INSERT INTO solicitud_descarga_video_horarios VALUES ($1, 'ABC123', '2026-12-10', '08:00', '09:00')", [nueva.id]),
+    { code: '23505' }
+  );
+  await db.query('DELETE FROM solicitudes_descarga_videos WHERE id = $1', [nueva.id]);
+  assert.deepEqual((await db.query('SELECT * FROM solicitud_descarga_video_horarios WHERE solicitud_id = $1', [nueva.id])).rows, []);
+});
+
 test('El Excel incluye el motivo del rechazo como texto',async()=>{
  const libro=new ExcelJS.Workbook();await libro.xlsx.load(await generarExcelSoporte('videos',[{id:1,estado:'Rechazada',motivo_rechazo:'=Sin grabación',nombre_rechazador:'TI'}]));
  const hoja=libro.worksheets[0];const columna=hoja.getRow(1).values.indexOf('Motivo del rechazo');

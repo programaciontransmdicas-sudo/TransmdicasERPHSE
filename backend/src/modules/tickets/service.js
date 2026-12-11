@@ -255,26 +255,45 @@ export const normalizarPlacasSolicitudVideo = datos => {
   const fallo = mensaje => { throw Object.assign(new Error(mensaje), { status: 400 }); };
   if (!Array.isArray(datos?.placas) || !datos.placas.length) fallo('Debe seleccionar al menos una placa');
   const fechaValida = valor => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor.startsWith('0000-')) return false;
     const fecha = new Date(`${valor}T00:00:00Z`);
     return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
   };
   const horaValida = valor => /^([01]\d|2[0-3]):[0-5]\d$/.test(valor);
-  const vistas = new Set();
-  return datos.placas.map(item => {
+  const llegadas = new Map();
+  const horariosVistos = new Set();
+  const texto = valor => typeof valor === 'string' ? valor.trim() : '';
+
+  return datos.placas.flatMap(item => {
     const origen = typeof item === 'string' ? { ...datos, placa: item } : item;
     if (!origen || typeof origen !== 'object' || Array.isArray(origen) || typeof origen.placa !== 'string') fallo('Una de las placas no es válida');
     const placa = origen.placa.trim().toUpperCase();
     if (!placa || placa.length > 20) fallo('Una de las placas no es válida');
-    if (vistas.has(placa)) fallo(`La placa ${placa} está repetida`);
-    vistas.add(placa);
-    const detalle = { placa };
-    for (const campo of ['fecha_llegada_unidad', 'hora_llegada_unidad', 'fecha_descarga', 'hora_inicio', 'hora_fin']) {
-      detalle[campo] = typeof origen[campo] === 'string' ? origen[campo].trim() : '';
+
+    const fecha_llegada_unidad = texto(origen.fecha_llegada_unidad);
+    const hora_llegada_unidad = texto(origen.hora_llegada_unidad);
+    if (!fechaValida(fecha_llegada_unidad) || !horaValida(hora_llegada_unidad)) fallo(`${placa}: indique una fecha y hora de llegada válidas`);
+    const llegada = `${fecha_llegada_unidad} ${hora_llegada_unidad}`;
+    if (llegadas.has(placa) && llegadas.get(placa) !== llegada) {
+      fallo(`${placa}: use la misma fecha y hora de llegada para todos sus horarios`);
     }
-    if (!fechaValida(detalle.fecha_descarga)) fallo(`${placa}: indique una fecha de descarga válida`);
-    if (!fechaValida(detalle.fecha_llegada_unidad) || !horaValida(detalle.hora_llegada_unidad)) fallo(`${placa}: indique una fecha y hora de llegada válidas`);
-    if (!horaValida(detalle.hora_inicio) || !horaValida(detalle.hora_fin) || detalle.hora_fin <= detalle.hora_inicio) fallo(`${placa}: la hora final debe ser posterior a la hora inicial`);
-    return detalle;
+    llegadas.set(placa, llegada);
+
+    const horarios = typeof item !== 'string' && Object.hasOwn(origen, 'horarios')
+      ? origen.horarios : [origen];
+    if (!Array.isArray(horarios) || !horarios.length) fallo(`${placa}: agregue al menos un horario`);
+
+    return horarios.map(horario => {
+      const fecha_descarga = texto(horario?.fecha_descarga);
+      const hora_inicio = texto(horario?.hora_inicio);
+      const hora_fin = texto(horario?.hora_fin);
+      if (!fechaValida(fecha_descarga)) fallo(`${placa}: indique una fecha de descarga válida`);
+      if (!horaValida(hora_inicio) || !horaValida(hora_fin) || hora_fin <= hora_inicio) fallo(`${placa}: la hora final debe ser posterior a la hora inicial`);
+
+      const clave = JSON.stringify([placa, fecha_descarga, hora_inicio, hora_fin]);
+      if (horariosVistos.has(clave)) fallo(`${placa}: el horario del ${fecha_descarga} de ${hora_inicio} a ${hora_fin} está repetido`);
+      horariosVistos.add(clave);
+      return { placa, fecha_llegada_unidad, hora_llegada_unidad, fecha_descarga, hora_inicio, hora_fin };
+    });
   });
 };

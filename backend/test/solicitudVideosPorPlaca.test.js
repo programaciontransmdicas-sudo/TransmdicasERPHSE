@@ -4,7 +4,7 @@ let consultas, falloDetalle, rol;
 const client = { query: async (sql, params) => {
   consultas.push({ sql, params });
   if (sql.includes('INSERT INTO solicitudes_descarga_videos')) return { rows: [{ id: 20 }] };
-  if (sql.includes('INSERT INTO solicitud_descarga_video_placas') && falloDetalle) throw new Error('Detalle inválido');
+  if (sql.includes('INSERT INTO solicitud_descarga_video_horarios') && falloDetalle) throw new Error('Detalle inválido');
   return { rows: [] };
 }, release: () => consultas.push({ sql: 'RELEASE' }) };
 mock.module('../src/config/database.js', { namedExports: { pool: {
@@ -36,7 +36,7 @@ test('El formato anterior con fechas comunes se expande por placa', () => {
   const antiguo={ ...detalle(), placas:['ABC123','XYZ789'] };
   assert.deepEqual(normalizarPlacasSolicitudVideo(antiguo), [detalle(),detalle('XYZ789')]);
 });
-test('Rechaza fechas imposibles, campos ausentes, placas repetidas y horarios inválidos', () => {
+test('Rechaza fechas imposibles, campos ausentes e intervalos duplicados o inválidos', () => {
   for (const placas of [[], [null], [{}], [detalle(),detalle(' abc123 ')], [detalle('ABC123','2026-02-30')],
     [{...detalle(),hora_llegada_unidad:''}], [detalle('ABC123','2026-10-25','09:00','08:00')],
     [detalle('ABC123','2026-10-25','08:00','08:00')], [detalle('ABC123','2026-10-25','25:00','26:00')]]) {
@@ -66,4 +66,29 @@ test('No crea la solicitud si la segunda placa es inválida o inexistente', asyn
 });
 test('TI sigue sin poder crear solicitudes', async () => {
   rol='ti';const res=await ejecutar(datos().detallesPlacas);assert.equal(res.codigo,403);assert.equal(consultas.length,0);
+});
+
+test('POST acepta intervalos distintos de la misma placa con una sola llegada', async () => {
+  const primero = detalle();
+  const otro = { ...primero, fecha_descarga: '2026-10-26', hora_inicio: '12:00', hora_fin: '13:00' };
+  const res = await ejecutar([{ ...primero, horarios: [primero, otro] }]);
+  assert.equal(res.codigo, 201);
+  assert.deepEqual(res.datos.solicitud.placas, ['ABC123']);
+  assert.deepEqual(res.datos.solicitud.detalles_placas, [primero, otro]);
+  const placas = consultas.find(q => q.sql.includes('INSERT INTO solicitud_descarga_video_placas'));
+  const horarios = consultas.find(q => q.sql.includes('INSERT INTO solicitud_descarga_video_horarios'));
+  assert.deepEqual(JSON.parse(placas.params[1]), [primero]);
+  assert.deepEqual(JSON.parse(horarios.params[1]), [primero, otro]);
+  assert.deepEqual(normalizarPlacasSolicitudVideo({ placas: [primero, otro] }), [primero, otro]);
+});
+
+test('POST rechaza intervalos exactos repetidos y llegadas incompatibles de la misma placa', async () => {
+  const primero = detalle();
+  const repetido = await ejecutar([{ ...primero, horarios: [primero, primero] }]);
+  assert.equal(repetido.codigo, 400);
+  assert.match(repetido.datos.error, /horario.*repetido/);
+  const distinta = await ejecutar([primero, { ...primero, hora_inicio: '07:00', hora_llegada_unidad: '15:00' }]);
+  assert.equal(distinta.codigo, 400);
+  assert.match(distinta.datos.error, /misma fecha y hora de llegada/);
+  assert.equal(consultas.length, 0);
 });

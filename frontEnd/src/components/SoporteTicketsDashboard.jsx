@@ -55,7 +55,7 @@ export function SoporteTicketsDashboard({
   const filtrosTickets = useFiltrosSoporte('tickets', tickets);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('Todos');
-  const [activeTab, setActiveTab] = useState(vistaInicial); // 'KANBAN' o 'HISTORIAL'
+  const [activeTab, setActiveTab] = useState(vistaInicial);
   const [showModal, setShowModal] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [draggedTicketId, setDraggedTicketId] = useState(null);
@@ -690,24 +690,30 @@ export function SoporteTicketsDashboard({
     }
   };
 
-  const renderPulseraButton = () => canCreatePulsera && (
-    <button onClick={() => setShowPulseraModal(true)} className="ui-button ui-button-secondary">
-      <UiIcon name="file" /> Reporte de Pulseras
-    </button>
-  );
-  const renderVideoDownloadButton = () =>
-    canCreatePulsera && (
-      <button
-        type="button"
-        onClick={() =>
-          setShowVideoDownloadModal(true)
-        }
-        className="ui-button ui-button-secondary"
-      >
-        <UiIcon name="download" />
-        Solicitud de descarga de videos
-      </button>
-    );
+  const renderCreateButton = () => {
+    switch (activeTab) {
+      case 'KANBAN':
+        return canCreate && (
+          <button type="button" onClick={() => setShowModal(true)} className="ui-button ui-button-primary">
+            <UiIcon name="plus" /> Crear Nuevo Ticket
+          </button>
+        );
+      case 'PULSERAS':
+        return canCreatePulsera && (
+          <button type="button" onClick={() => setShowPulseraModal(true)} className="ui-button ui-button-primary">
+            <UiIcon name="plus" /> Nuevo Reporte de Pulsera
+          </button>
+        );
+      case 'VIDEOS':
+        return canCreatePulsera && (
+          <button type="button" onClick={() => setShowVideoDownloadModal(true)} className="ui-button ui-button-primary">
+            <UiIcon name="plus" /> Solicitud de descarga de videos
+          </button>
+        );
+      default:
+        return null;
+    }
+  };
   const cerrarModalPulsera = () => {
     setShowPulseraModal(false);
     setPulseraEvidencia(null);
@@ -1297,18 +1303,7 @@ export function SoporteTicketsDashboard({
               flexWrap: 'wrap'
             }}
           >
-            {canCreate && (
-              <button
-                onClick={() => setShowModal(true)}
-                className="ui-button ui-button-primary"
-              >
-                <UiIcon name="plus" />
-                Nueva Solicitud
-              </button>
-            )}
-
-            {renderPulseraButton()}
-            {renderVideoDownloadButton()}
+            {renderCreateButton()}
           </div>
         </div>
 
@@ -1573,13 +1568,7 @@ export function SoporteTicketsDashboard({
         </div>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
 
-          {canCreate && (
-            <button onClick={() => setShowModal(true)} className="ui-button ui-button-primary">
-              <UiIcon name="plus" /> Crear Nuevo Ticket
-            </button>
-          )}
-          {renderPulseraButton()}
-          {renderVideoDownloadButton()}
+          {renderCreateButton()}
         </div>
       </div>
 

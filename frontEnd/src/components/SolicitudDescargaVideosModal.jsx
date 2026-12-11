@@ -1,5 +1,5 @@
 import { formatearPlaca } from '../utils/formatos';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { api } from '../services/api';
@@ -9,6 +9,25 @@ const FORM_INICIAL = {
   cliente_operacion_id: '',
   placas: [],
   motivo: ''
+};
+
+const CAMPOS_LLEGADA = [
+  ['fecha_llegada_unidad', 'Fecha de llegada de la unidad', 'date'],
+  ['hora_llegada_unidad', 'Hora de llegada de la unidad', 'time']
+];
+
+const CAMPOS_HORARIO = [
+  ['fecha_descarga', 'Fecha del video solicitado', 'date'],
+  ['hora_inicio', 'Hora de inicio', 'time'],
+  ['hora_fin', 'Hora de fin', 'time']
+];
+
+const horarioVacio = id => ({ id, fecha_descarga: '', hora_inicio: '', hora_fin: '' });
+
+const camposStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+  gap: '0.8rem'
 };
 
 const inputStyle = {
@@ -43,6 +62,7 @@ export function SolicitudDescargaVideosModal({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busquedaPlaca, setBusquedaPlaca] = useState('');
+  const siguienteHorario = useRef(1);
   const cerrarModalVideos = () => {
   setForm({
     ...FORM_INICIAL,
@@ -137,6 +157,7 @@ export function SolicitudDescargaVideosModal({
     ]);
 
   const agregarPlaca = placa => {
+    const horario = horarioVacio(siguienteHorario.current++);
     setForm(actual => {
       if (actual.placas.some(item => item.placa === placa)) {
         return actual;
@@ -147,7 +168,7 @@ export function SolicitudDescargaVideosModal({
         placas: [
           ...actual.placas,
           { placa, fecha_llegada_unidad: '', hora_llegada_unidad: '',
-            fecha_descarga: '', hora_inicio: '', hora_fin: '' }
+            horarios: [horario] }
         ]
       };
     });
@@ -164,6 +185,18 @@ export function SolicitudDescargaVideosModal({
     }));
   };
 
+  const actualizarPlaca = (placa, actualizar) => {
+    setForm(actual => ({
+      ...actual,
+      placas: actual.placas.map(item => item.placa === placa ? actualizar(item) : item)
+    }));
+  };
+
+  const agregarHorario = placa => {
+    const horario = horarioVacio(siguienteHorario.current++);
+    actualizarPlaca(placa, item => ({ ...item, horarios: [...item.horarios, horario] }));
+  };
+
   if (!open) return null;
 
   const guardar = async event => {
@@ -178,11 +211,22 @@ export function SolicitudDescargaVideosModal({
     }
 
     for (const detalle of form.placas) {
-      if (['fecha_llegada_unidad', 'hora_llegada_unidad', 'fecha_descarga', 'hora_inicio', 'hora_fin'].some(campo => !detalle[campo])) {
-        return toast.error(`${detalle.placa}: complete las fechas y horas`);
+      if (CAMPOS_LLEGADA.some(([campo]) => !detalle[campo])) {
+        return toast.error(`${detalle.placa}: complete los datos de llegada`);
       }
-      if (detalle.hora_fin <= detalle.hora_inicio) {
-        return toast.error(`${detalle.placa}: la hora final debe ser posterior a la hora inicial`);
+      const horariosVistos = new Set();
+      for (const horario of detalle.horarios) {
+        if (CAMPOS_HORARIO.some(([campo]) => !horario[campo])) {
+          return toast.error(`${detalle.placa}: complete las fechas y horas de los videos`);
+        }
+        if (horario.hora_fin <= horario.hora_inicio) {
+          return toast.error(`${detalle.placa}: la hora final debe ser posterior a la hora inicial`);
+        }
+        const clave = `${horario.fecha_descarga} ${horario.hora_inicio} ${horario.hora_fin}`;
+        if (horariosVistos.has(clave)) {
+          return toast.error(`${detalle.placa}: hay un horario de video repetido`);
+        }
+        horariosVistos.add(clave);
       }
     }
 
@@ -191,6 +235,12 @@ export function SolicitudDescargaVideosModal({
 
       await api.createSolicitudDescargaVideos({
         ...form,
+        placas: form.placas.map(detalle => ({
+          ...detalle,
+          horarios: detalle.horarios.map(({ fecha_descarga, hora_inicio, hora_fin }) => ({
+            fecha_descarga, hora_inicio, hora_fin
+          }))
+        })),
         motivo: form.motivo.trim()
       });
 
@@ -254,7 +304,7 @@ export function SolicitudDescargaVideosModal({
               color: 'var(--text-secondary)',
               fontSize: '0.9rem'
             }}>
-              Agregue las placas e indique la fecha y el horario para cada una.
+              Agregue las placas e indique los horarios de los videos que necesita para cada una.
             </p>
           </div>
 
@@ -512,33 +562,56 @@ export function SolicitudDescargaVideosModal({
               <legend style={{ padding: '0 0.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {formatearPlaca(detalle.placa)}
               </legend>
-              {[
-                ['Datos de llegada', [
-                  ['fecha_llegada_unidad', 'Fecha de llegada de la unidad', 'date'],
-                  ['hora_llegada_unidad', 'Hora de llegada de la unidad', 'time']
-                ]],
-                ['Descarga solicitada', [
-                  ['fecha_descarga', 'Fecha del video solicitado', 'date'],
-                  ['hora_inicio', 'Hora de inicio', 'time'],
-                  ['hora_fin', 'Hora de fin', 'time']
-                ]]
-              ].map(([titulo, campos]) => (
-                <div key={titulo} style={{ marginBottom: '0.8rem' }}>
-                  <p style={labelStyle}>{titulo}</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.8rem' }}>
-                    {campos.map(([campo, etiqueta, tipo]) => (
+              <p style={labelStyle}>Datos de llegada</p>
+              <div style={camposStyle}>
+                {CAMPOS_LLEGADA.map(([campo, etiqueta, tipo]) => (
+                  <label key={campo} style={labelStyle}>
+                    {etiqueta}
+                    <input type={tipo} required value={detalle[campo]} style={inputStyle}
+                      onChange={event => {
+                        const valor = event.target.value;
+                        actualizarPlaca(detalle.placa, item => ({ ...item, [campo]: valor }));
+                      }} />
+                  </label>
+                ))}
+              </div>
+
+              {detalle.horarios.map((horario, indice) => (
+                <fieldset key={horario.id} style={{ margin: '0.8rem 0', minWidth: 0,
+                  border: '1px solid var(--border-color)', borderRadius: '0.5rem' }}>
+                  <legend style={labelStyle}>Horario {indice + 1}</legend>
+                  <div style={camposStyle}>
+                    {CAMPOS_HORARIO.map(([campo, etiqueta, tipo]) => (
                       <label key={campo} style={labelStyle}>
                         {etiqueta}
-                        <input type={tipo} required value={detalle[campo]} style={inputStyle}
-                          onChange={event => setForm(actual => ({ ...actual,
-                            placas: actual.placas.map(item => item.placa === detalle.placa
-                              ? { ...item, [campo]: event.target.value } : item)
-                          }))} />
+                        <input type={tipo} required value={horario[campo]} style={inputStyle}
+                          onChange={event => {
+                            const valor = event.target.value;
+                            actualizarPlaca(detalle.placa, item => ({
+                              ...item,
+                              horarios: item.horarios.map(actual => actual.id === horario.id
+                                ? { ...actual, [campo]: valor } : actual)
+                            }));
+                          }} />
                       </label>
                     ))}
                   </div>
-                </div>
+                  {detalle.horarios.length > 1 && (
+                    <button type="button" className="ui-button ui-button-secondary"
+                      aria-label={`Quitar horario ${indice + 1} de ${formatearPlaca(detalle.placa)}`}
+                      onClick={() => actualizarPlaca(detalle.placa, item => ({
+                        ...item,
+                        horarios: item.horarios.filter(actual => actual.id !== horario.id)
+                      }))}>
+                      Quitar horario
+                    </button>
+                  )}
+                </fieldset>
               ))}
+              <button type="button" className="ui-button ui-button-secondary"
+                onClick={() => agregarHorario(detalle.placa)}>
+                Agregar horario
+              </button>
             </fieldset>
           ))}
           <div>

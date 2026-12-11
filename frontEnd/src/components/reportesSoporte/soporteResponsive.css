@@ -2,6 +2,81 @@
 .soporte-paginacion-controles { display:flex; align-items:center; justify-content:flex-end; gap:.65rem; flex-wrap:wrap; }
 .soporte-paginacion-controles button:disabled { opacity:.5; cursor:not-allowed; }
 .soporte-tabla-adaptable { table-layout:auto; }
+
+.soporte-videos-placas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.soporte-videos-placas span {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.4rem;
+  background: var(--bg-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.soporte-videos-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+}
+
+.soporte-videos-llegada {
+  color: var(--text-secondary);
+}
+
+.soporte-videos-horarios-dialogo {
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 2rem));
+  padding: 1rem;
+  color: var(--text-primary);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+}
+
+.soporte-videos-horarios-dialogo::backdrop {
+  background: rgba(16, 27, 51, 0.45);
+}
+
+.soporte-videos-horarios-dialogo header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.soporte-videos-horarios-dialogo h4,
+.soporte-videos-horarios-dialogo h5 {
+  margin: 0;
+}
+
+.soporte-videos-horarios-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.65rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin-top: 0.75rem;
+}
+
+.soporte-videos-horarios-lista section {
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.soporte-videos-horarios-lista ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
 @media (max-width: 1024px) {
   .erp-tickets-page { padding:1rem !important; min-width:0; }
   .erp-tickets-page h1, .erp-tickets-page h2 { overflow-wrap:anywhere; }
@@ -30,4 +105,52 @@
   .soporte-tabla-adaptable tbody td[data-label] { display:grid !important; grid-template-columns:minmax(100px, 35%) minmax(0, 1fr); align-items:start; gap:.6rem; width:auto !important; min-width:0 !important; max-width:none !important; padding:.55rem 0 !important; text-align:left !important; white-space:normal !important; overflow-wrap:anywhere; }
   .soporte-tabla-adaptable tbody td[data-label]::before { content:attr(data-label); color:var(--text-secondary); font-size:.74rem; font-weight:700; text-transform:uppercase; }
   .soporte-tabla-adaptable tbody td[data-label] > * { min-width:0; max-width:100%; white-space:normal !important; }
+}
+
+.soporte-pulseras-motivo {
+  min-width: 12rem;
+  max-width: 16rem;
+  padding: 0.85rem;
+}
+
+.soporte-pulseras-motivo-vista {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.4rem;
+}
+
+.soporte-pulseras-motivo-dialogo {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  padding: 1rem;
+  color: var(--text-primary);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+}
+
+.soporte-pulseras-motivo-dialogo::backdrop {
+  background: rgba(16, 27, 51, 0.45);
+}
+
+.soporte-pulseras-motivo-dialogo header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.soporte-pulseras-motivo-dialogo h4 {
+  margin: 0;
+}
+
+.soporte-pulseras-motivo-dialogo p {
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0.75rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

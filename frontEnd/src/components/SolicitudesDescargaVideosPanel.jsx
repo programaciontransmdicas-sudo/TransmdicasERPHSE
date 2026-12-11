@@ -2,7 +2,7 @@ import { RechazoSolicitudVideosModal } from './RechazoSolicitudVideosModal';
 import { PaginacionSoporte, usePaginacionSoporte } from './reportesSoporte/PaginacionSoporte';
 import { FiltrosSoporte, useFiltrosSoporte } from './reportesSoporte/FiltrosSoporte';
 import { formatearPlaca } from '../utils/formatos';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { api } from '../services/api';
@@ -61,6 +61,26 @@ const formatearFechaHora = valor => {
 const formatearHora = valor =>
   valor ? String(valor).slice(0, 5) : '—';
 
+const codigoSolicitud = id => `DVD-${String(id).padStart(4, '0')}`;
+
+const formatearHorario = horario =>
+  `${formatearFecha(horario.fecha_descarga)} · ${formatearHora(horario.hora_inicio)} – ${formatearHora(horario.hora_fin)}`;
+
+const formatearLlegada = horario =>
+  `Llegada: ${formatearFecha(horario.fecha_llegada_unidad)} ${formatearHora(horario.hora_llegada_unidad)}`;
+
+const horariosPorPlaca = solicitud => {
+  const detalles = solicitud.detalles_placas?.length
+    ? solicitud.detalles_placas
+    : (solicitud.placas || []).map(placa => ({ ...solicitud, placa }));
+  const grupos = new Map();
+  for (const detalle of detalles) {
+    if (!grupos.has(detalle.placa)) grupos.set(detalle.placa, []);
+    grupos.get(detalle.placa).push(detalle);
+  }
+  return grupos;
+};
+
 export function SolicitudesDescargaVideosPanel({
   canManage,
   isAdmin = false
@@ -74,6 +94,9 @@ export function SolicitudesDescargaVideosPanel({
   const [updatingId, setUpdatingId] = useState(null);
   const [respuesta, setRespuesta] = useState(null);
   const [rechazo, setRechazo] = useState(null);
+  const [detalleHorarios, setDetalleHorarios] = useState(null);
+  const dialogoHorarios = useRef(null);
+  const tituloHorarios = useId();
 
   const cargarSolicitudes = useCallback(async () => {
     try {
@@ -271,6 +294,11 @@ export function SolicitudesDescargaVideosPanel({
                   COLORES_ESTADO[solicitud.estado] ||
                   COLORES_ESTADO.Pendiente;
 
+                const grupos = horariosPorPlaca(solicitud);
+                const placas = [...grupos.keys()];
+                const totalHorarios = [...grupos.values()].reduce((total, horarios) => total + horarios.length, 0);
+                const unicoHorario = grupos.get(placas[0])?.[0];
+
                 return (
                   <tr
                     key={solicitud.id}
@@ -280,7 +308,7 @@ export function SolicitudesDescargaVideosPanel({
                     }}
                   >
                     <td data-label="Solicitud" style={{ padding: '0.85rem', fontWeight: '700' }}>
-                      DVD-{String(solicitud.id).padStart(4, '0')}
+                      {codigoSolicitud(solicitud.id)}
                     </td>
 
                     <td data-label="Solicitante" style={{ padding: '0.85rem' }}>
@@ -292,42 +320,39 @@ export function SolicitudesDescargaVideosPanel({
                     </td>
 
                     <td data-label="Placas" style={{ padding: '0.85rem' }}>
-                      <div style={{
-                        display: 'flex',
-                        gap: '0.35rem',
-                        flexWrap: 'wrap',
-                        maxWidth: '230px'
-                      }}>
-                        {(solicitud.placas || []).map(placa => (
-                          <span
-                            key={placa}
-                            style={{
-                              padding: '0.2rem 0.45rem',
-                              borderRadius: '0.4rem',
-                              backgroundColor: 'var(--bg-secondary)',
-                              border: '1px solid var(--border-color)',
-                              fontSize: '0.78rem',
-                              fontWeight: '700'
-                            }}
-                          >
-                            {formatearPlaca(placa)}
-                          </span>
+                      <div className="soporte-videos-placas">
+                        {placas.slice(0, 2).map(placa => (
+                          <span key={placa}>{formatearPlaca(placa)}</span>
                         ))}
+                        {placas.length > 2 && <span>+{placas.length - 2}</span>}
+                        {placas.length === 0 && '—'}
                       </div>
                     </td>
 
-                    <td data-label="Descarga solicitada" style={{ padding: '0.85rem', whiteSpace: 'nowrap' }}>
-                      {(solicitud.detalles_placas || (solicitud.placas || []).map(placa => ({ ...solicitud, placa }))).map(detalle => (
-                        <div key={detalle.placa} style={{ marginBottom: '0.75rem' }}>
-                          <strong>{formatearPlaca(detalle.placa)} · {formatearFecha(detalle.fecha_descarga)}</strong>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-                            {formatearHora(detalle.hora_inicio)} – {formatearHora(detalle.hora_fin)}
-                          </div>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
-                            Llegada: {formatearFecha(detalle.fecha_llegada_unidad)} {formatearHora(detalle.hora_llegada_unidad)}
-                          </div>
+                    <td data-label="Descarga solicitada" style={{ padding: '0.85rem' }}>
+                      {totalHorarios === 0 && '—'}
+                      {totalHorarios === 1 && (
+                        <div>
+                          <div>{formatearHorario(unicoHorario)}</div>
+                          <small className="soporte-videos-llegada">{formatearLlegada(unicoHorario)}</small>
                         </div>
-                      ))}
+                      )}
+                      {totalHorarios > 1 && (
+                        <div className="soporte-videos-resumen">
+                          <span>{totalHorarios} horarios</span>
+                          <button
+                            type="button"
+                            className="ui-button ui-button-secondary"
+                            aria-label={`Ver horarios de ${codigoSolicitud(solicitud.id)}`}
+                            onClick={() => {
+                              setDetalleHorarios({ id: solicitud.id, grupos });
+                              dialogoHorarios.current.showModal();
+                            }}
+                          >
+                            Ver horarios
+                          </button>
+                        </div>
+                      )}
                     </td>
 
                     <td data-label="Motivo" style={{
@@ -410,6 +435,35 @@ export function SolicitudesDescargaVideosPanel({
         </div>
       )}
       <PaginacionSoporte control={paginacion} nombre="solicituds" />
+      <dialog
+        ref={dialogoHorarios}
+        aria-labelledby={tituloHorarios}
+        className="soporte-videos-horarios-dialogo"
+      >
+        <header>
+          <h4 id={tituloHorarios}>
+            Horarios de la solicitud{detalleHorarios && ` ${codigoSolicitud(detalleHorarios.id)}`}
+          </h4>
+          <form method="dialog">
+            <button type="submit" className="ui-button ui-button-secondary">Cerrar</button>
+          </form>
+        </header>
+        <div className="soporte-videos-horarios-lista">
+          {detalleHorarios && Array.from(detalleHorarios.grupos, ([placa, horarios]) => (
+            <section key={placa}>
+              <h5>{formatearPlaca(placa)}</h5>
+              <small className="soporte-videos-llegada">{formatearLlegada(horarios[0])}</small>
+              <ul>
+                {horarios.map(horario => (
+                  <li key={JSON.stringify([horario.fecha_descarga, horario.hora_inicio, horario.hora_fin])}>
+                    {formatearHorario(horario)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </dialog>
       {rechazo && <RechazoSolicitudVideosModal key={rechazo.solicitud.id + String(rechazo.soloLectura)}
         solicitud={rechazo.solicitud} soloLectura={rechazo.soloLectura}
         guardando={updatingId === rechazo.solicitud.id}

@@ -101,6 +101,10 @@ solicitud_descarga_video_placas: [
   'placa'
 ],
 
+  solicitud_descarga_video_horarios: [
+    'solicitud_id', 'placa', 'fecha_descarga', 'hora_inicio', 'hora_fin'
+  ],
+
   inspecciones_flota: [
     'id',
     'placa',
@@ -373,6 +377,7 @@ const CAMPOS_DATE = [
   'personal.fecha_cese',
   'solicitudes_descarga_videos.fecha_descarga',
   'solicitud_descarga_video_placas.fecha_descarga',
+  'solicitud_descarga_video_horarios.fecha_descarga',
   'solicitud_descarga_video_placas.fecha_llegada_unidad',
   // TI-PR-01. El dominio de la quincena y del día de trabajo es DATE, nunca timestamp:
   // sobre estas columnas se calcula la fase, y una hora metida de contrabando desplazaría

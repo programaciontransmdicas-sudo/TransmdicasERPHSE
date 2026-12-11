@@ -3,6 +3,8 @@ import { FiltrosSoporte, useFiltrosSoporte } from './reportesSoporte/FiltrosSopo
 import {
   useCallback,
   useEffect,
+  useId,
+  useRef,
   useState
 } from 'react';
 
@@ -32,6 +34,8 @@ const COLORES_ESTADO = {
     color: '#0e9f6e'
   }
 };
+const codigoReporte = id => `PUL-${String(id).padStart(4, '0')}`;
+
 const formatearFechaHora = valor => {
   if (!valor) return '—';
 
@@ -70,6 +74,9 @@ export function ReportesPulserasPanel({
 
 }) {
   const [reportePorCerrar, setReportePorCerrar] = useState(null);
+  const [reporteConMotivo, setReporteConMotivo] = useState(null);
+  const dialogoMotivo = useRef(null);
+  const tituloMotivo = useId();
   const [reportes, setReportes] =
     useState([]);
 
@@ -304,9 +311,7 @@ export function ReportesPulserasPanel({
                       padding: '0.85rem',
                       fontWeight: '700'
                     }}>
-                      PUL-
-                      {String(reporte.id)
-                        .padStart(4, '0')}
+                      {codigoReporte(reporte.id)}
                     </td>
 
                     <td data-label="Solicitante" style={{ padding: '0.85rem' }}>
@@ -342,11 +347,25 @@ export function ReportesPulserasPanel({
                       </div>
                     </td>
 
-                    <td data-label="Motivo" style={{
-                      padding: '0.85rem',
-                      maxWidth: '250px'
-                    }}>
-                      {reporte.motivo_renovacion}
+                    <td data-label="Motivo" className="soporte-pulseras-motivo">
+                      {reporte.motivo_renovacion?.trim() ? (
+                        <div>
+                          <div className="soporte-pulseras-motivo-vista">
+                            {reporte.motivo_renovacion}
+                          </div>
+                          <button
+                            type="button"
+                            className="ui-button ui-button-secondary"
+                            aria-label={`Ver motivo de ${codigoReporte(reporte.id)}`}
+                            onClick={() => {
+                              setReporteConMotivo(reporte);
+                              dialogoMotivo.current.showModal();
+                            }}
+                          >
+                            Ver motivo
+                          </button>
+                        </div>
+                      ) : '—'}
                     </td>
 
                     <td data-label="Evidencia" style={{ padding: '0.85rem' }}>
@@ -473,6 +492,21 @@ export function ReportesPulserasPanel({
         </div>
       )}
       <PaginacionSoporte control={paginacion} nombre="reportes" />
+      <dialog
+        ref={dialogoMotivo}
+        aria-labelledby={tituloMotivo}
+        className="soporte-pulseras-motivo-dialogo"
+      >
+        <header>
+          <h4 id={tituloMotivo}>
+            Motivo del reporte{reporteConMotivo && ` ${codigoReporte(reporteConMotivo.id)}`}
+          </h4>
+          <form method="dialog">
+            <button type="submit" className="ui-button ui-button-secondary">Cerrar</button>
+          </form>
+        </header>
+        <p>{reporteConMotivo?.motivo_renovacion}</p>
+      </dialog>
       {reportePorCerrar && <CerrarReportePulseraModal
         key={reportePorCerrar.id}
         reporte={reportePorCerrar}

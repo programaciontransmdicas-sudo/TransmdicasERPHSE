@@ -373,6 +373,14 @@ export const insertarSolicitudDescargaVideos =
     motivo,
     solicitadoPor
   }) => {
+    // Conserva un intervalo por placa para los lectores de la versión anterior.
+    const primerHorarioPorPlaca = new Map();
+    for (const detalle of detallesPlacas) {
+      if (!primerHorarioPorPlaca.has(detalle.placa)) {
+        primerHorarioPorPlaca.set(detalle.placa, detalle);
+      }
+    }
+
     // Shared header fields remain available to older readers only when all plates agree.
     const comun = campo => detallesPlacas.every(item => item[campo] === detallesPlacas[0][campo])
       ? detallesPlacas[0][campo] : null;
@@ -438,6 +446,17 @@ export const insertarSolicitudDescargaVideos =
            placa text, fecha_llegada_unidad date, hora_llegada_unidad time,
            fecha_descarga date, hora_inicio time, hora_fin time
          )`,
+        [solicitud.id, JSON.stringify([...primerHorarioPorPlaca.values()])]
+      );
+
+      await client.query(
+        `INSERT INTO solicitud_descarga_video_horarios (
+           solicitud_id, placa, fecha_descarga, hora_inicio, hora_fin
+         )
+         SELECT $1, d.placa, d.fecha_descarga, d.hora_inicio, d.hora_fin
+         FROM jsonb_to_recordset($2::jsonb) AS d(
+           placa text, fecha_descarga date, hora_inicio time, hora_fin time
+         )`,
         [solicitud.id, JSON.stringify(detallesPlacas)]
       );
 
@@ -445,7 +464,7 @@ export const insertarSolicitudDescargaVideos =
 
       return {
         ...solicitud,
-        placas: detallesPlacas.map(item => item.placa),
+        placas: [...primerHorarioPorPlaca.keys()],
         detalles_placas: detallesPlacas
       };
     } catch (error) {
@@ -493,7 +512,7 @@ export const obtenerSolicitudesDescargaVideos =
 
            COALESCE(
              JSON_AGG(
-               sp.placa
+               DISTINCT sp.placa
                ORDER BY sp.placa
              ) FILTER (
                WHERE sp.placa IS NOT NULL
@@ -504,10 +523,10 @@ export const obtenerSolicitudesDescargaVideos =
              'placa', sp.placa,
              'fecha_llegada_unidad', COALESCE(sp.fecha_llegada_unidad, s.fecha_llegada_unidad),
              'hora_llegada_unidad', COALESCE(sp.hora_llegada_unidad, s.hora_llegada_unidad),
-             'fecha_descarga', COALESCE(sp.fecha_descarga, s.fecha_descarga),
-             'hora_inicio', COALESCE(sp.hora_inicio, s.hora_inicio),
-             'hora_fin', COALESCE(sp.hora_fin, s.hora_fin)
-           ) ORDER BY sp.placa) FILTER (WHERE sp.placa IS NOT NULL), '[]'::json) AS detalles_placas
+             'fecha_descarga', COALESCE(h.fecha_descarga, sp.fecha_descarga, s.fecha_descarga),
+             'hora_inicio', COALESCE(h.hora_inicio, sp.hora_inicio, s.hora_inicio),
+             'hora_fin', COALESCE(h.hora_fin, sp.hora_fin, s.hora_fin)
+           ) ORDER BY sp.placa, h.fecha_descarga, h.hora_inicio, h.hora_fin) FILTER (WHERE sp.placa IS NOT NULL), '[]'::json) AS detalles_placas
 
          FROM solicitudes_descarga_videos s
 
@@ -522,6 +541,8 @@ export const obtenerSolicitudesDescargaVideos =
 
          LEFT JOIN solicitud_descarga_video_placas sp
            ON sp.solicitud_id = s.id
+         LEFT JOIN solicitud_descarga_video_horarios h
+           ON h.solicitud_id = sp.solicitud_id AND h.placa = sp.placa
 
          WHERE
            $1::boolean = TRUE
