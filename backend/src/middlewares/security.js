@@ -147,15 +147,13 @@ export const authorizeRequest = (
     return next();
   }
 
+  if (req.method === 'POST' && /^\/api\/incidentes\/solicitudes-descarga-videos\/?$/i.test(req.path)) {
+    return requirePermiso('tickets', 'crearVideos')(req, res, next);
+  }
+
   const esCreacionTicket =
-  req.method === 'POST' && (
-    /^\/api\/incidentes_soporte\/?$/i.test(
-      req.path
-    ) ||
-    /^\/api\/incidentes\/(?:pulseras|solicitudes-descarga-videos)\/?$/i.test(
-      req.path
-    )
-  );
+    req.method === 'POST' &&
+    /^\/api\/(?:incidentes_soporte|incidentes\/pulseras)\/?$/i.test(req.path);
   const accion = esCreacionTicket
     ? 'crear'
     : (

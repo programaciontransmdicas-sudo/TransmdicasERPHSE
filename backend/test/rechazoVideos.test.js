@@ -27,7 +27,7 @@ const ejecutar = async (id, body, file=foto, usuario=6) => {const res=respuesta(
 before(async()=>{
  await db.exec(`CREATE TABLE personal(id integer PRIMARY KEY,nombre_completo text);
  CREATE TABLE usuarios(id integer PRIMARY KEY,rol text,estado text,operacion text,persona_id integer,username text);
- INSERT INTO usuarios VALUES (6,'ti','activo','',NULL,'tecnico'),(7,'supervisor','activo','',NULL,'supervisor'),(9,'supervisor','activo','',NULL,'solicitante');
+ INSERT INTO usuarios VALUES (6,'ti','activo','',NULL,'tecnico'),(7,'supervisor','activo','',NULL,'supervisor'),(9,'supervisor','activo','',NULL,'solicitante'),(10,'ti','activo','',NULL,'kquispe');
  CREATE TABLE solicitudes_descarga_videos(id serial PRIMARY KEY,cliente_operacion_id integer,operacion text,fecha_descarga date,hora_inicio time,hora_fin time,motivo text,estado text,fecha_ingreso timestamp,solicitado_por integer,enlaces_videos jsonb DEFAULT '[]',observaciones_atencion text,atendida_por integer,fecha_atencion timestamptz,fecha_llegada_unidad date,hora_llegada_unidad time);
  CREATE TABLE solicitud_descarga_video_placas(solicitud_id bigint REFERENCES solicitudes_descarga_videos(id) ON DELETE CASCADE,placa varchar(20),fecha_descarga date NOT NULL,hora_inicio time NOT NULL,hora_fin time NOT NULL,fecha_llegada_unidad date,hora_llegada_unidad time,PRIMARY KEY (solicitud_id, placa));
  CREATE TABLE vehiculos(placa text,cliente_operacion_id integer);
@@ -38,11 +38,18 @@ before(async()=>{
  const horarios = await readFile(new URL('../migrations/20261211_horarios_solicitud_videos.sql', import.meta.url), 'utf8');
  await db.exec(horarios);
  await db.exec(horarios);
+ const permisos = await readFile(new URL('../migrations/20261219_permiso_solicitud_videos.sql', import.meta.url), 'utf8');
+ await db.exec(permisos);
+ await db.exec(permisos);
 });
 after(async()=>db.close());
 beforeEach(()=>{subidas=0;borradas=[];notificaciones=[];auditarFalla=false});
 const fila = async id => (await db.query('SELECT * FROM solicitudes_descarga_videos WHERE id=$1',[id])).rows[0];
 
+test('La migración concede el permiso únicamente a kquispe', async () => {
+ const { rows } = await db.query('SELECT username FROM usuarios WHERE puede_crear_solicitudes_video');
+ assert.deepEqual(rows, [{ username: 'kquispe' }]);
+});
 test('La migración conserva rechazos históricos sin evidencia',async()=>{const r=await fila(2);assert.equal(r.estado,'Rechazada');assert.equal(r.motivo_rechazo,null);});
 test('Exige motivo y fotografía auténtica antes de guardar',async()=>{
  for (const [body,file] of [[{estado:'Rechazada',motivo_rechazo:' '},foto],[{estado:'Rechazada',motivo_rechazo:'Sin video'},null],[{estado:'Rechazada',motivo_rechazo:'Sin video'},{buffer:Buffer.from('falso'),mimetype:'image/png'}],[{estado:'Rechazada',motivo_rechazo:'Sin video'},{buffer:Buffer.alloc(5*1024*1024+1),mimetype:'image/png'}]]) {

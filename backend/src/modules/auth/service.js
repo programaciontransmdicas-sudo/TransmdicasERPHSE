@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
 import {
-  ROLE_PERMISSIONS
+  obtenerPermisosUsuario
 } from '../../config/permissions.js';
 
 import {
@@ -111,7 +111,7 @@ export const autenticarUsuario =
       );
 
     const permisos =
-      ROLE_PERMISSIONS[rol];
+      obtenerPermisosUsuario(rol, user);
 
     if (!permisos) {
       throw new AuthError(

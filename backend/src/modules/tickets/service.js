@@ -1,5 +1,5 @@
 import {
-  ROLE_PERMISSIONS
+  obtenerPermisosUsuario
 } from '../../config/permissions.js';
 
 import {
@@ -89,7 +89,7 @@ export const contextoTicket =
     }
 
     if (
-      !ROLE_PERMISSIONS[rol]
+      !obtenerPermisosUsuario(rol, usuario)
         ?.tickets?.[accion]
     ) {
       throw Object.assign(

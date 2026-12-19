@@ -110,6 +110,8 @@ export function SoporteTicketsDashboard({
     canCreate &&
     ['admin', 'administrador', 'supervisor'].includes(rolActual);
 
+  const canCreateVideo = permisos?.crearVideos === true || canCreatePulsera;
+
   const [opcionesTicket, setOpcionesTicket] = useState(null);
   const cerrarModalTicket = () => {
     setShowModal(false);
@@ -705,7 +707,7 @@ export function SoporteTicketsDashboard({
           </button>
         );
       case 'VIDEOS':
-        return canCreatePulsera && (
+        return canCreateVideo && (
           <button type="button" onClick={() => setShowVideoDownloadModal(true)} className="ui-button ui-button-primary">
             <UiIcon name="plus" /> Solicitud de descarga de videos
           </button>

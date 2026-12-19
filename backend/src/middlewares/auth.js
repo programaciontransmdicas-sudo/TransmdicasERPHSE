@@ -2,7 +2,7 @@ import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 
 import { pool } from '../config/database.js';
-import { ROLE_PERMISSIONS } from '../config/permissions.js';
+import { obtenerPermisosUsuario } from '../config/permissions.js';
 
 export const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -85,6 +85,7 @@ export const verifyToken = async (req, res, next) => {
      u.rol,
      u.estado,
      u.operacion,
+     u.puede_crear_solicitudes_video,
 
      -- F5.1 · la PERSONA detras de la cuenta. usuarios.persona_id -> personal(id) es la
      -- unica relacion que liga un usuario con una persona real, y ordenes_trabajo.tecnico_id
@@ -149,7 +150,7 @@ export const verifyToken = async (req, res, next) => {
       ? 'admin'
       : rolOriginal;
 
-    const permisos = ROLE_PERMISSIONS[rol];
+    const permisos = obtenerPermisosUsuario(rol, usuario);
 
     if (!permisos) {
       return res.status(403).json({

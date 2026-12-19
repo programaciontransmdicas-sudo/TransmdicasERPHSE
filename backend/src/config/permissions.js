@@ -32,6 +32,7 @@ export const ROLE_PERMISSIONS = {
       ver: true,
       editar: true,
       crear: true,
+      crearVideos: true,
       gestionar: true
     }
   },
@@ -66,6 +67,7 @@ export const ROLE_PERMISSIONS = {
       ver: true,
       editar: false,
       crear: true,
+      crearVideos: true,
       gestionar: false
     },
 
@@ -148,4 +150,17 @@ export const ROLE_PERMISSIONS = {
       editar: false
     }
   }
+};
+
+export const obtenerPermisosUsuario = (rol, usuario) => {
+  const permisos = ROLE_PERMISSIONS[rol];
+
+  if (rol === 'ti' && usuario.puede_crear_solicitudes_video === true) {
+    return {
+      ...permisos,
+      tickets: { ...permisos.tickets, crearVideos: true }
+    };
+  }
+
+  return permisos;
 };

@@ -126,20 +126,8 @@ export const opcionesSolicitudDescargaVideos =
       const contexto =
         await contextoTicket(
           req,
-          'crear'
+          'crearVideos'
         );
-
-      if (
-        ![
-          'admin',
-          'supervisor'
-        ].includes(contexto.rol)
-      ) {
-        return res.status(403).json({
-          error:
-            'No tienes permiso para solicitar descargas de videos'
-        });
-      }
 
       const vehiculos =
         await obtenerVehiculosTickets({
@@ -269,20 +257,8 @@ export const crearSolicitudDescargaVideos =
       const contexto =
         await contextoTicket(
           req,
-          'crear'
+          'crearVideos'
         );
-
-      if (
-        ![
-          'admin',
-          'supervisor'
-        ].includes(contexto.rol)
-      ) {
-        return res.status(403).json({
-          error:
-            'No tienes permiso para solicitar descargas de videos'
-        });
-      }
 
       const vehiculos =
         await obtenerVehiculosTickets({

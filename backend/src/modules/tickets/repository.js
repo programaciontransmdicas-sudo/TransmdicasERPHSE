@@ -11,6 +11,7 @@ export const obtenerUsuarioTicket =
       `SELECT
          u.rol,
          u.estado,
+         u.puede_crear_solicitudes_video,
          u.operacion,
          u.persona_id,
          COALESCE(

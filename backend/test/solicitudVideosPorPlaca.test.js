@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
-let consultas, falloDetalle, rol;
+let consultas, falloDetalle, rol, permisoIndividual;
+const usuario = () => ({
+  rol,
+  estado: 'activo',
+  puede_crear_solicitudes_video: permisoIndividual
+});
 const client = { query: async (sql, params) => {
   consultas.push({ sql, params });
   if (sql.includes('INSERT INTO solicitudes_descarga_videos')) return { rows: [{ id: 20 }] };
@@ -10,7 +15,7 @@ const client = { query: async (sql, params) => {
 mock.module('../src/config/database.js', { namedExports: { pool: {
   connect: async () => client,
   query: async sql => {
-    if (sql.includes('u.rol')) return { rows: [{ rol, estado: 'activo' }] };
+    if (sql.includes('u.rol')) return { rows: [usuario()] };
     if (sql.includes('FROM vehiculos v')) return { rows: ['ABC123', 'XYZ789'].map(placa => ({ placa, cliente_operacion_id: 15, cliente: 'Cliente', operacion: 'Operación' })) };
     throw new Error('Consulta inesperada');
   }
@@ -20,14 +25,23 @@ mock.module('../src/services/auditService.js', { namedExports: { logAction: asyn
 mock.module('../src/modules/notificaciones/repository.js', { namedExports: { crearNotificacionUsuario: async () => {}, crearNotificacionesPorRoles: async () => {} } });
 const { normalizarPlacasSolicitudVideo } = await import('../src/modules/tickets/service.js');
 const { insertarSolicitudDescargaVideos } = await import('../src/modules/tickets/repository.js');
-const { crearSolicitudDescargaVideos } = await import('../src/modules/tickets/controller.js');
+const { crearSolicitudDescargaVideos, opcionesSolicitudDescargaVideos } = await import('../src/modules/tickets/controller.js');
 const detalle = (placa = 'ABC123', fecha = '2026-10-25', inicio = '08:00', fin = '09:00') => ({ placa,
   fecha_llegada_unidad: fecha, hora_llegada_unidad: '14:00', fecha_descarga: fecha, hora_inicio: inicio, hora_fin: fin });
 const datos = () => ({ clienteOperacionId: 15, operacion: 'Operación', motivo: 'Revisión', solicitadoPor: 8,
   detallesPlacas: [detalle(), detalle('XYZ789', '2026-10-26', '10:00', '11:00')] });
 const respuesta = () => ({ codigo: 200, status(n) { this.codigo=n; return this; }, json(d) { this.datos=d; return this; } });
 const ejecutar = async placas => { const res=respuesta(); await crearSolicitudDescargaVideos({ user: { id: 8 }, body: { cliente_operacion_id:15, placas, motivo:'Revisión' } },res); return res; };
-beforeEach(() => { consultas=[]; falloDetalle=false; rol='supervisor'; });
+const { obtenerPermisosUsuario } = await import('../src/config/permissions.js');
+process.env.JWT_SECRET ??= 'secreto-exclusivo-de-pruebas'.repeat(3);
+const { authorizeRequest } = await import('../src/middlewares/security.js');
+
+beforeEach(() => {
+  consultas = [];
+  falloDetalle = false;
+  rol = 'supervisor';
+  permisoIndividual = false;
+});
 test('Cada placa conserva sus fechas y horas independientes', () => {
   const placas = datos().detallesPlacas;
   assert.deepEqual(normalizarPlacasSolicitudVideo({ placas }), placas);
@@ -91,4 +105,40 @@ test('POST rechaza intervalos exactos repetidos y llegadas incompatibles de la m
   assert.equal(distinta.codigo, 400);
   assert.match(distinta.datos.error, /misma fecha y hora de llegada/);
   assert.equal(consultas.length, 0);
+});
+
+test('TI con permiso individual puede consultar opciones y crear solicitudes de video', async () => {
+  rol = 'ti';
+  permisoIndividual = true;
+
+  const opciones = respuesta();
+  await opcionesSolicitudDescargaVideos({ user: { id: 8 } }, opciones);
+  assert.equal(opciones.codigo, 200);
+  assert.equal(opciones.datos.vehiculos.length, 2);
+
+  const creacion = await ejecutar(datos().detallesPlacas);
+  assert.equal(creacion.codigo, 201);
+  assert.equal(consultas.find(q => q.sql === 'COMMIT')?.sql, 'COMMIT');
+});
+
+test('La autorización global limita el permiso individual al POST de videos', () => {
+  rol = 'ti';
+  const comprobar = (path, autorizado) => {
+    let continuo = false;
+    const res = respuesta();
+    const permisos = obtenerPermisosUsuario(rol, usuario());
+    authorizeRequest({ method: 'POST', path, user: { rol, permisos } }, res, () => {
+      continuo = true;
+    });
+    assert.equal(continuo, autorizado);
+    assert.equal(res.codigo, autorizado ? 200 : 403);
+  };
+
+  comprobar('/api/incidentes/solicitudes-descarga-videos', false);
+  permisoIndividual = true;
+  comprobar('/api/incidentes/solicitudes-descarga-videos', true);
+  comprobar('/api/incidentes/pulseras', false);
+  comprobar('/api/incidentes_soporte', false);
+  permisoIndividual = false;
+  comprobar('/api/incidentes/solicitudes-descarga-videos', false);
 });

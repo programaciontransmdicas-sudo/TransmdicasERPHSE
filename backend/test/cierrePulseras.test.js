@@ -42,6 +42,8 @@ if (!process.env.PGLITE_TEST_MODULE) {
     INSERT INTO usuarios VALUES (1, 'admin', 'admin', 'activo', '', 1), (2, 'ti', 'ti', 'activo', '', 1), (3, 'supervisor', 'supervisor', 'activo', '', 2);
     INSERT INTO pulseras(receptor_persona_id, solicitante_persona_id, cliente_operacion_id, creado_por, estado, fecha_cierre) VALUES (1, 2, 17, 3, 'Resuelto', now());
   `);
+  const permisos = await readFile(new URL('../migrations/20261219_permiso_solicitud_videos.sql', import.meta.url), 'utf8');
+  await db.exec(permisos);
   const migracion = await readFile(new URL('../migrations/20261021_031_cierre_pulseras_entrega.sql', import.meta.url), 'utf8');
   const req = (id, user = 1) => ({ user: { id: user, rol: user === 1 ? 'admin' : user === 2 ? 'ti' : 'supervisor', permisos: ROLE_PERMISSIONS[user === 1 ? 'admin' : user === 2 ? 'ti' : 'supervisor'], username: user === 1 ? 'admin' : 'ti' }, params: { id: String(id) }, body: {} });
   const nueva = async () => (await db.query(`INSERT INTO pulseras(receptor_persona_id, solicitante_persona_id, cliente_operacion_id, creado_por) VALUES(1,2,17,3) RETURNING id`)).rows[0].id;

@@ -89,7 +89,7 @@ router.get(
   '/solicitudes-descarga-videos/opciones',
   requirePermiso(
     'tickets',
-    'crear'
+    'crearVideos'
   ),
   opcionesSolicitudDescargaVideos
 );
@@ -99,7 +99,7 @@ router.post(
   '/solicitudes-descarga-videos',
   requirePermiso(
     'tickets',
-    'crear'
+    'crearVideos'
   ),
   crearSolicitudDescargaVideos
 );
