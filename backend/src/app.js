@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import seguridadRoutes from "./modules/seguridad/routes.js";
 import personalRoutes from './modules/personal/routes.js';
+import maestroPulserasRoutes from './modules/maestroPulseras/routes.js';
 import vehiculosRoutes, {
   maestroRoutes
 } from './modules/flota/routes.js';
@@ -137,6 +138,8 @@ app.use(
 // ==========================================
 // RUTAS PROTEGIDAS
 // ==========================================
+
+app.use('/api/maestro-pulseras', maestroPulserasRoutes);
 
 app.use('/api/configuracion-listas', crearRutasConfiguracion(poolConfiguracion));
 app.use('/api/opciones-listas', crearRutasOpciones(poolConfiguracion));

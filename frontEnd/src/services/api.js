@@ -99,6 +99,19 @@ const query = (parametros = {}) => {
   return texto ? `?${texto}` : '';
 };
 
+const pedirMaestroPulseras = async (ruta = '', opciones = {}) => {
+  const response = await fetchWithAuth(`${BASE_API_URL}/api/maestro-pulseras${ruta}`, opciones);
+  if (!response.ok) throw new Error('No se pudo consultar el maestro de pulseras.');
+  return response;
+};
+
+export const apiMaestroPulseras = {
+  listar: async signal => (await pedirMaestroPulseras('', { signal })).json(),
+  historial: async (dni, signal) =>
+    (await pedirMaestroPulseras(`/${encodeURIComponent(dni)}/historial`, { signal })).json(),
+  excel: async filtros => (await pedirMaestroPulseras(`/excel${query(filtros)}`)).blob()
+};
+
 export const apiTiPr01 = {
   estadoGeneracionAutomatica: (programaId, signal) =>
     pedirTi(`/${programaId}/programacion/generacion-automatica/estado`, { signal }, 'No se pudo consultar la generación automática'),

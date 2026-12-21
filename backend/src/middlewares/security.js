@@ -15,6 +15,7 @@ const PERMISSION_ROUTES = [
     pattern: /^\/api\/usuarios(?:\/|$)/,
     modules: ['usuarios']
   },
+  { pattern: /^\/api\/maestro-pulseras(?:\/|$)/, modules: ['personal'] },
   {
     pattern: /^\/api\/personal(?:\/|$)/,
     modules: ['personal']

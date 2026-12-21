@@ -1,3 +1,4 @@
+import { MaestroPulserasDashboard } from './components/MaestroPulserasDashboard';
 import React, { useState, useEffect } from "react";
 import { FlotasDashboard } from "./components/FlotasDashboard";
 import { ResumenDashboard } from "./components/ResumenDashboard";
@@ -298,6 +299,7 @@ function App() {
   const isTiActive = [
     "resumen",
     "maestro",
+    "pulserasMaestro",
     "personal",
     "dashboard",
     "tickets",
@@ -354,6 +356,7 @@ function App() {
   const moduleTitles = {
     resumen: "Resumen operativo",
     maestro: "Maestro de flota",
+    pulserasMaestro: "Maestro de pulseras de sueño",
     personal: "Directorio de personal",
     dashboard: "Registro de inspecciones",
     entregas: "Entregas TI",
@@ -554,7 +557,7 @@ function App() {
                         icon="masters"
                         label="Maestros Generales"
                         open={activeMenu === "maestros"}
-                        active={["maestro", "personal"].includes(activeTab)}
+                        active={["maestro", "personal", "pulserasMaestro"].includes(activeTab)}
                         nested
                         onClick={() =>
                           setActiveMenu(activeMenu === "maestros" ? null : "maestros")
@@ -567,6 +570,9 @@ function App() {
                           )}
                           {hasAccess("personal") && (
                             <NavItem tab="personal" icon="user" label="Personal" nested />
+                          )}
+                          {hasAccess("personal") && (
+                            <NavItem tab="pulserasMaestro" icon="inventory" label="Pulseras de sueño" nested />
                           )}
                         </div>
                       )}
@@ -822,6 +828,7 @@ function App() {
               }
             />
           )}
+          {activeTab === "pulserasMaestro" && hasAccess("personal") && <MaestroPulserasDashboard />}
           {activeTab === "personal" && hasAccess("personal") && (
             <DirectorioPersonal
               usuario={user}
